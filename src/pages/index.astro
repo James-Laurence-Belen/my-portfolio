@@ -1,8 +1,7 @@
 ---
 // TEMPORARY design-token preview (Phase 4 › Step 1).
 // Replaced by the real page once the layout and sections are built.
-import { Font } from 'astro:assets';
-import '../styles/global.css';
+import BaseLayout from '../layouts/BaseLayout.astro';
 
 const colors = [
   { name: 'olive', hex: '#656933', className: 'bg-olive text-white' },
@@ -14,60 +13,47 @@ const colors = [
 ];
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
-    <meta name="viewport" content="width=device-width" />
-    <meta name="robots" content="noindex" />
-    <title>Design tokens preview</title>
-    <Font cssVariable="--font-climate-crisis" />
-    <Font cssVariable="--font-bbh-bogle" />
-    <Font cssVariable="--font-ibm-plex-serif" />
-  </head>
-  <body class="bg-white font-serif text-ink">
-    <main class="mx-auto max-w-[1440px] px-24 py-12">
-      <p class="text-2xl">Temporary preview: colors and fonts at their Figma sizes.</p>
+<BaseLayout noindex>
+  <main class="mx-auto max-w-[1440px] bg-white px-24 py-12 text-ink">
+    <p class="text-2xl">Temporary preview: colors and fonts at their Figma sizes.</p>
 
-      <h2 class="mt-12 text-[32px]">Colors</h2>
-      <ul class="mt-4 grid grid-cols-3 gap-4">
-        {
-          colors.map((c) => (
-            <li class={`flex h-40 flex-col justify-end p-4 text-2xl ${c.className}`}>
-              <span>{c.name}</span>
-              <span>{c.hex}</span>
-            </li>
-          ))
-        }
-      </ul>
+    <h2 class="mt-12 text-[32px]">Colors</h2>
+    <ul class="mt-4 grid grid-cols-3 gap-4">
+      {
+        colors.map((c) => (
+          <li class={`flex h-40 flex-col justify-end p-4 text-2xl ${c.className}`}>
+            <span>{c.name}</span>
+            <span>{c.hex}</span>
+          </li>
+        ))
+      }
+    </ul>
 
-      <h2 class="mt-12 text-[32px]">Fonts</h2>
+    <h2 class="mt-12 text-[32px]">Fonts</h2>
 
-      <section class="mt-4 bg-olive p-8 text-white">
-        <p class="text-2xl italic">font-display, Climate Crisis 64px (logo)</p>
-        <p class="font-display text-[64px]">JLB</p>
-        <p class="mt-6 text-2xl italic">font-display, Climate Crisis 128px / 120px (name, headings)</p>
-        <p class="font-display text-[128px] leading-[120px]">JAMES<br />LAURENCE<br />BELEN</p>
-        <p class="mt-6 text-2xl italic">font-serif, IBM Plex Serif 32px (roles line, contact bar)</p>
-        <p class="text-[32px]">COMPUTER ENGINEER | SOFTWARE DEVELOPER | FULL STACK DEVELOPER</p>
-        <p class="mt-6 text-2xl italic">font-serif, IBM Plex Serif 24px (nav, bio)</p>
-        <p class="text-2xl">ABOUT | PROJECTS | ACHIEVEMENTS</p>
-      </section>
+    <section class="mt-4 bg-olive p-8 text-white">
+      <p class="text-2xl italic">font-display, Climate Crisis 64px (logo)</p>
+      <p class="font-display text-[64px]">JLB</p>
+      <p class="mt-6 text-2xl italic">font-display, Climate Crisis 128px / 120px (name, headings)</p>
+      <p class="font-display text-[128px] leading-[120px]">JAMES<br />LAURENCE<br />BELEN</p>
+      <p class="mt-6 text-2xl italic">font-serif, IBM Plex Serif 32px (roles line, contact bar)</p>
+      <p class="text-[32px]">COMPUTER ENGINEER | SOFTWARE DEVELOPER | FULL STACK DEVELOPER</p>
+      <p class="mt-6 text-2xl italic">font-serif, IBM Plex Serif 24px (nav, bio)</p>
+      <p class="text-2xl">ABOUT | PROJECTS | ACHIEVEMENTS</p>
+    </section>
 
-      <section class="bg-sage p-8 text-ink">
-        <p class="text-2xl italic">font-title, BBH Bogle 64px (project title)</p>
-        <p class="font-title text-[64px]">GANAP PH</p>
-        <p class="mt-6 text-2xl italic">font-serif italic, IBM Plex Serif Italic 24px (tech stack)</p>
-        <p class="text-2xl italic">Next.js, TypeScript, PostgreSQL, Prisma, Google Maps API</p>
-      </section>
+    <section class="bg-sage p-8 text-ink">
+      <p class="text-2xl italic">font-title, BBH Bogle 64px (project title)</p>
+      <p class="font-title text-[64px]">GANAP PH</p>
+      <p class="mt-6 text-2xl italic">font-serif italic, IBM Plex Serif Italic 24px (tech stack)</p>
+      <p class="text-2xl italic">Next.js, TypeScript, PostgreSQL, Prisma, Google Maps API</p>
+    </section>
 
-      <section class="bg-orange p-8 text-white">
-        <p class="text-2xl italic">font-title, BBH Bogle 40px (award titles)</p>
-        <p class="font-title text-[40px]">HUAWEI 11TH ICT COMPETITION (PHILIPPINES), CHAMPION</p>
-        <p class="mt-6 text-2xl italic">font-serif italic, IBM Plex Serif Italic 24px (award tracks)</p>
-        <p class="text-2xl italic">Programming Track</p>
-      </section>
-    </main>
-  </body>
-</html>
+    <section class="bg-orange p-8 text-white">
+      <p class="text-2xl italic">font-title, BBH Bogle 40px (award titles)</p>
+      <p class="font-title text-[40px]">HUAWEI 11TH ICT COMPETITION (PHILIPPINES), CHAMPION</p>
+      <p class="mt-6 text-2xl italic">font-serif italic, IBM Plex Serif Italic 24px (award tracks)</p>
+      <p class="text-2xl italic">Programming Track</p>
+    </section>
+  </main>
+</BaseLayout>

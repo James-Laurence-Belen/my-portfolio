@@ -1,0 +1,44 @@
+---
+// Shared page shell: <head> setup, fonts and global styles.
+// Every page wraps its content in this layout; the content renders at <slot />.
+import { Font } from 'astro:assets';
+import '../styles/global.css';
+
+interface Props {
+  /** Browser tab and search-result title. */
+  title?: string;
+  /** Text shown under the link in search results. */
+  description?: string;
+  /** Hide this page from search engines (e.g. temporary or error pages). */
+  noindex?: boolean;
+}
+
+const {
+  title = 'James Laurence Belen | Software Developer',
+  // PLACEHOLDER: replace with the real description before launch (Phase 5, SEO).
+  description = 'PLACEHOLDER: one-sentence description of James Laurence Belen for search results.',
+  noindex = false
+} = Astro.props;
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex" />}
+
+    <!-- PLACEHOLDER: Astro's default icon, replaced with a "JLB" icon in M6 (header). -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+
+    <!-- Fonts (configured in astro.config.mjs). Only what the hero shows first is preloaded. -->
+    <Font cssVariable="--font-climate-crisis" preload />
+    <Font cssVariable="--font-ibm-plex-serif" preload={[{ style: 'normal' }]} />
+    <Font cssVariable="--font-bbh-bogle" />
+  </head>
+  <body class="font-serif">
+    <slot />
+  </body>
+</html>
