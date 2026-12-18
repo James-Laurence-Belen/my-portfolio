@@ -1,0 +1,19 @@
+---
+// Achievements section (#achievements): heading and the list of competition results.
+// Positions follow the Figma frame at 1440px wide (see Hero.astro for the scaling method).
+import SectionHeading from '../SectionHeading.astro';
+import AchievementItem from '../AchievementItem.astro';
+import { achievements } from '../../data/achievements';
+---
+
+<section id="achievements" class="bg-orange text-white lg:min-h-screen">
+  <div
+    class="mx-auto max-w-[1440px] px-6 pt-16 pb-16 lg:px-[min(96px,6.667vw)] lg:pt-[min(114px,7.917vw)] lg:pb-[min(96px,6.667vw)]"
+  >
+    <SectionHeading size="md">My Achievements</SectionHeading>
+
+    <ul class="mt-12 flex flex-col gap-10 text-center lg:mt-[min(174px,12.083vw)] lg:gap-[min(28px,1.944vw)]">
+      {achievements.map((achievement) => <AchievementItem achievement={achievement} />)}
+    </ul>
+  </div>
+</section>

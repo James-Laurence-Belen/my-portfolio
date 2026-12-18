@@ -1,18 +1,29 @@
 ---
 // Large section title ("MY PROJECTS", "MY ACHIEVEMENTS"): Climate Crisis, capitals.
-// Desktop: 128px at 1440px wide, scaling down with the screen. Phone: as large as fits.
+// Desktop: scales with the screen up to its Figma size at 1440px. Phone: as large as fits.
 interface Props {
   align?: 'left' | 'right';
-  /** Extra classes, e.g. spacing or a size override. */
+  /**
+   * 'lg' = 128px (longest line about 7.8em, e.g. "PROJECTS").
+   * 'md' = 100px, for longer words such as "ACHIEVEMENTS" (about 11.6em), so it stays on 2 lines.
+   */
+  size?: 'lg' | 'md';
+  /** Extra classes, e.g. spacing. */
   class?: string;
 }
 
-const { align = 'left', class: className = '' } = Astro.props;
+const { align = 'left', size = 'lg', class: className = '' } = Astro.props;
+
+const sizes = {
+  lg: 'text-[min(calc((100vw-48px)*0.12),96px)] lg:text-[min(128px,8.889vw)]',
+  md: 'text-[min(calc((100vw-48px)*0.085),72px)] lg:text-[min(100px,6.944vw)]'
+};
 ---
 
 <h2
   class:list={[
-    'font-display text-[min(calc((100vw-48px)*0.12),96px)] leading-[0.9375] uppercase lg:text-[min(128px,8.889vw)]',
+    'font-display leading-[0.9375] uppercase',
+    sizes[size],
     align === 'right' ? 'text-right' : 'text-left',
     className
   ]}
