@@ -127,8 +127,10 @@ export default function ProjectSlider({ projects }: Props) {
         })}
       </div>
 
-      {/* Text and controls: centered beside the image on desktop. */}
-      <div className="mt-8 flex flex-col lg:mt-0 lg:flex-1 lg:items-center lg:justify-center lg:text-center">
+      {/* Text and controls: centered horizontally beside the image on desktop, aligned to the image's
+          bottom edge. At 1440px this puts the title where Figma has it and lines the controls up with
+          the bottom of the image; the link and controls stay put when the slide changes. */}
+      <div className="mt-8 flex flex-col lg:mt-0 lg:flex-1 lg:items-center lg:justify-end lg:text-center">
         <div className="grid">
           {projects.map((project, i) => (
             <div
@@ -136,7 +138,7 @@ export default function ProjectSlider({ projects }: Props) {
               role="group"
               aria-roledescription="slide"
               aria-label={`${i + 1} of ${count}`}
-              className={`flex flex-col lg:items-center ${layer(i === index)}`}
+              className={`flex flex-col lg:items-center lg:justify-end ${layer(i === index)}`}
             >
               {/* Name on its own line, then the tagline (as in Figma). */}
               <h3 className="font-title text-[36px] leading-[1.2] uppercase lg:text-[min(64px,4.444vw)]">
