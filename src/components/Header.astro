@@ -1,0 +1,95 @@
+---
+// Sticky header: "Skip to content" link, JLB logo (back to top) and the section nav.
+// Its colors follow the section underneath it (data-section + bar variables in global.css).
+// Positions follow the Figma frame at 1440px wide. Phones show only the logo for now;
+// the phone menu is added in the next step.
+import { site } from '../data/site';
+---
+
+<a
+  href="#main"
+  class="sr-only z-50 bg-ink px-4 py-3 text-xl text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+>
+  Skip to content
+</a>
+
+<header
+  id="site-header"
+  data-section="about"
+  class="fixed inset-x-0 top-0 z-40 bg-(--bar-bg) text-(--bar-fg)"
+>
+  <div
+    class="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-3 lg:pt-[min(9px,0.625vw)] lg:pr-[min(37px,2.569vw)] lg:pb-[min(9px,0.625vw)] lg:pl-[min(18px,1.25vw)]"
+  >
+    <a
+      href="#top"
+      aria-label={`${site.logo}, back to top`}
+      class="font-display text-[40px] leading-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current lg:text-[min(64px,4.444vw)]"
+    >
+      {site.logo}
+    </a>
+
+    <nav aria-label="Main" class="hidden lg:mt-[min(10px,0.694vw)] lg:block">
+      <ul class="flex items-center text-[clamp(20px,1.667vw,24px)] uppercase">
+        {
+          site.nav.map((item, i) => (
+            <>
+              {i > 0 && (
+                <li aria-hidden="true" class="px-[min(18px,1.25vw)]">
+                  |
+                </li>
+              )}
+              <li>
+                <a
+                  href={item.href}
+                  data-nav
+                  aria-current={i === 0 ? 'location' : undefined}
+                  class="aria-[current=location]:text-(--bar-active) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+                >
+                  {item.label}
+                </a>
+              </li>
+            </>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  // Match the header to the section just below it, and mark that section's nav link as current.
+  const header = document.getElementById('site-header');
+  const sections = [...document.querySelectorAll<HTMLElement>('main section[id]')];
+
+  if (header && sections.length) {
+    const links = [...header.querySelectorAll<HTMLAnchorElement>('a[data-nav]')];
+    let queued = false;
+
+    const update = () => {
+      queued = false;
+      const probe = header.offsetHeight + 1; // just below the header, so it matches the color directly beneath it
+      let current = sections[0];
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= probe) current = section;
+      }
+      if (header.dataset.section === current.id) return;
+      header.dataset.section = current.id;
+      for (const link of links) {
+        if (link.getAttribute('href') === `#${current.id}`) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    };
+
+    const queue = () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(update);
+      }
+    };
+
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    update();
+  }
+</script>

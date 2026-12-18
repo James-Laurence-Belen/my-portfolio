@@ -21,3 +21,24 @@
   --font-title: var(--font-bbh-bogle);
   --font-serif: var(--font-ibm-plex-serif);
 }
+
+/*
+ * Bar colors (header, contact bar): the bars match the section underneath them.
+ * A script sets data-section on each bar; its classes read these variables,
+ * e.g. bg-(--bar-bg). --bar-active is the current nav link (all pass 3:1 for 24px text).
+ */
+[data-section='about'] {
+  --bar-bg: var(--color-olive);
+  --bar-fg: var(--color-white);
+  --bar-active: var(--color-sage);
+}
+[data-section='projects'] {
+  --bar-bg: var(--color-sage);
+  --bar-fg: var(--color-ink);
+  --bar-active: var(--color-olive);
+}
+[data-section='achievements'] {
+  --bar-bg: var(--color-orange);
+  --bar-fg: var(--color-white);
+  --bar-active: var(--color-ink);
+}

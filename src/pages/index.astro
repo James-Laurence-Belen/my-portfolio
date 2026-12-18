@@ -1,14 +1,17 @@
 ---
 // Home page: one long page of sections (sitemap, Phase 2 › Step 2).
-// Header, Projects, Achievements and the contact bar are added in later milestones.
+// The contact bar is added in a later step.
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
 import Hero from '../components/sections/Hero.astro';
 import Projects from '../components/sections/Projects.astro';
 import Achievements from '../components/sections/Achievements.astro';
 ---
 
 <BaseLayout>
-  <main>
+  <Header />
+  <!-- tabindex="-1" lets the "Skip to content" link move keyboard focus here. -->
+  <main id="main" tabindex="-1" class="outline-none">
     <Hero />
     <Projects />
     <Achievements />
