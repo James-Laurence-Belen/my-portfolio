@@ -1,9 +1,12 @@
 ---
 // Sticky header: "Skip to content" link, JLB logo (back to top) and the section nav.
 // Its colors follow the section underneath it (data-section + bar variables in global.css).
-// Positions follow the Figma frame at 1440px wide. Phones show only the logo for now;
-// the phone menu is added in the next step.
+// Positions follow the Figma frame at 1440px wide. Below 1024px the nav moves into a
+// drop-down menu opened by the menu (hamburger) button.
 import { site } from '../data/site';
+
+const linkClass =
+  'aria-[current=location]:text-(--bar-active) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current';
 ---
 
 <a
@@ -16,59 +19,100 @@ import { site } from '../data/site';
 <header
   id="site-header"
   data-section="about"
-  class="fixed inset-x-0 top-0 z-40 bg-(--bar-bg) text-(--bar-fg)"
+  class="fixed inset-x-0 top-0 z-40 text-(--bar-fg)"
 >
-  <div
-    class="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-3 lg:pt-[min(9px,0.625vw)] lg:pr-[min(37px,2.569vw)] lg:pb-[min(9px,0.625vw)] lg:pl-[min(18px,1.25vw)]"
-  >
-    <a
-      href="#top"
-      aria-label={`${site.logo}, back to top`}
-      class="font-display text-[40px] leading-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current lg:text-[min(64px,4.444vw)]"
+  <!-- Solid bar (full width); the content inside is centered at max 1440px. -->
+  <div class="bg-(--bar-bg)">
+    <div
+      id="header-bar"
+      class="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-3 lg:pt-[min(9px,0.625vw)] lg:pr-[min(37px,2.569vw)] lg:pb-[min(9px,0.625vw)] lg:pl-[min(18px,1.25vw)]"
     >
-      {site.logo}
-    </a>
+      <a
+        href="#top"
+        aria-label={`${site.logo}, back to top`}
+        class="font-display text-[40px] leading-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current lg:text-[min(64px,4.444vw)]"
+      >
+        {site.logo}
+      </a>
 
-    <nav aria-label="Main" class="hidden lg:mt-[min(10px,0.694vw)] lg:block">
-      <ul class="flex items-center text-[clamp(20px,1.667vw,24px)] uppercase">
-        {
-          site.nav.map((item, i) => (
-            <>
-              {i > 0 && (
-                <li aria-hidden="true" class="px-[min(18px,1.25vw)]">
-                  |
+      <!-- Desktop nav -->
+      <nav aria-label="Main" class="hidden lg:mt-[min(10px,0.694vw)] lg:block">
+        <ul class="flex items-center text-[clamp(20px,1.667vw,24px)] uppercase">
+          {
+            site.nav.map((item, i) => (
+              <>
+                {i > 0 && (
+                  <li aria-hidden="true" class="px-[min(18px,1.25vw)]">
+                    |
+                  </li>
+                )}
+                <li>
+                  <a href={item.href} data-nav aria-current={i === 0 ? 'location' : undefined} class={linkClass}>
+                    {item.label}
+                  </a>
                 </li>
-              )}
-              <li>
-                <a
-                  href={item.href}
-                  data-nav
-                  aria-current={i === 0 ? 'location' : undefined}
-                  class="aria-[current=location]:text-(--bar-active) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
-                >
-                  {item.label}
-                </a>
-              </li>
-            </>
-          ))
-        }
-      </ul>
-    </nav>
+              </>
+            ))
+          }
+        </ul>
+      </nav>
+
+      <!-- Phone menu button: hamburger icon, an X while open. aria-expanded tells screen readers its state. -->
+      <button
+        id="menu-button"
+        type="button"
+        aria-label="Menu"
+        aria-expanded="false"
+        aria-controls="phone-menu"
+        class="-mr-2 flex size-11 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current lg:hidden"
+      >
+        <svg data-icon-closed viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 6h18M3 12h18M3 18h18" stroke-linecap="round"></path>
+        </svg>
+        <svg data-icon-open viewBox="0 0 24 24" class="hidden size-8" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M5 5l14 14M19 5L5 19" stroke-linecap="round"></path>
+        </svg>
+      </button>
+    </div>
+
   </div>
+
+  <!-- Phone menu: drops down below the bar, in the same colors, with a thin line in the text color
+       underneath so it reads as a menu rather than page content. Slightly transparent (90%) with a soft blur behind it, so the links stay readable. -->
+  <nav id="phone-menu" aria-label="Main" class="border-b border-current bg-(--bar-bg)/90 backdrop-blur-md lg:hidden" hidden>
+    <ul class="flex flex-col px-6 pb-6 text-2xl uppercase">
+      {
+        site.nav.map((item, i) => (
+          <li>
+            <a
+              href={item.href}
+              data-nav
+              aria-current={i === 0 ? 'location' : undefined}
+              class={`block py-3 ${linkClass}`}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </nav>
 </header>
 
 <script>
-  // Match the header to the section just below it, and mark that section's nav link as current.
   const header = document.getElementById('site-header');
+  const bar = document.getElementById('header-bar');
   const sections = [...document.querySelectorAll<HTMLElement>('main section[id]')];
 
-  if (header && sections.length) {
+  // 1. Match the header to the section just below it, and mark that section's nav links as current.
+  if (header && bar && sections.length) {
     const links = [...header.querySelectorAll<HTMLAnchorElement>('a[data-nav]')];
     let queued = false;
 
     const update = () => {
       queued = false;
-      const probe = header.offsetHeight + 1; // just below the header, so it matches the color directly beneath it
+      // Just below the bar (not the open phone menu), so the color matches what is directly beneath it.
+      const probe = bar.offsetHeight + 1;
       let current = sections[0];
       for (const section of sections) {
         if (section.getBoundingClientRect().top <= probe) current = section;
@@ -91,5 +135,40 @@ import { site } from '../data/site';
     addEventListener('scroll', queue, { passive: true });
     addEventListener('resize', queue);
     update();
+  }
+
+  // 2. Phone menu: open/close with the button; close on link choice, Esc, a tap outside,
+  //    or when the screen becomes wide enough for the desktop nav.
+  const button = document.getElementById('menu-button');
+  const menu = document.getElementById('phone-menu');
+
+  if (header && button && menu) {
+    const iconClosed = button.querySelector('[data-icon-closed]');
+    const iconOpen = button.querySelector('[data-icon-open]');
+
+    const setOpen = (open: boolean) => {
+      menu.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+      iconClosed?.classList.toggle('hidden', open);
+      iconOpen?.classList.toggle('hidden', !open);
+    };
+    const isOpen = () => !menu.hidden;
+
+    button.addEventListener('click', () => setOpen(!isOpen()));
+    menu.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a')) setOpen(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && isOpen()) {
+        setOpen(false);
+        button.focus();
+      }
+    });
+    document.addEventListener('click', (event) => {
+      if (isOpen() && !header.contains(event.target as Node)) setOpen(false);
+    });
+    matchMedia('(min-width: 1024px)').addEventListener('change', (event) => {
+      if (event.matches) setOpen(false);
+    });
   }
 </script>
