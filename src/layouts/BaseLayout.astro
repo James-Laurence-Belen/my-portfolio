@@ -3,6 +3,7 @@
 // Every page wraps its content in this layout; the content renders at <slot />.
 import { Font } from 'astro:assets';
 import '../styles/global.css';
+import { site } from '../data/site';
 
 interface Props {
   /** Browser tab and search-result title. */
@@ -13,12 +14,8 @@ interface Props {
   noindex?: boolean;
 }
 
-const {
-  title = 'James Laurence Belen | Software Developer',
-  // PLACEHOLDER: replace with the real description before launch (Phase 5, SEO).
-  description = 'PLACEHOLDER: one-sentence description of James Laurence Belen for search results.',
-  noindex = false
-} = Astro.props;
+// Defaults come from src/data/site.ts.
+const { title = site.seo.title, description = site.seo.description, noindex = false } = Astro.props;
 ---
 
 <html lang="en">
