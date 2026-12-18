@@ -1,0 +1,105 @@
+---
+// Contact bar, fixed to the bottom: EMAIL (copies the address), GITHUB and RESUME, all plain text.
+// Its colors follow the section just above it (data-section + bar variables in global.css).
+// Text is smaller than the Figma row (32px) by the user's choice: it matches the header nav,
+// 20-24px on desktop and 20px on phones (evenly spaced, no separators).
+import { site } from '../data/site';
+
+const { email, githubUrl, resumeUrl } = site.contact;
+const separator = 'hidden px-[min(18px,1.25vw)] lg:block';
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current';
+// Hover (mouse only): the section's highlight color, like the header nav.
+const hover = 'hover:text-(--bar-active)';
+---
+
+<aside
+  id="contact-bar"
+  aria-label="Contact"
+  data-section="about"
+  class="fixed inset-x-0 bottom-0 z-40 bg-(--bar-bg) text-(--bar-fg)"
+>
+  <ul
+    class="mx-auto flex max-w-[1440px] items-center justify-evenly px-2 py-2.5 text-xl uppercase lg:justify-center lg:py-[min(12px,0.833vw)] lg:text-[clamp(20px,1.667vw,24px)]"
+  >
+    <li>
+      <!-- Copies the address; falls back to the visitor's email app if copying is blocked. -->
+      <button
+        id="copy-email"
+        type="button"
+        data-email={email}
+        title="Copy email address"
+        class={`cursor-pointer uppercase ${hover} ${focusRing}`}
+      >
+        <span data-label>Email</span>
+      </button>
+    </li>
+    <li aria-hidden="true" class={separator}>|</li>
+    <li>
+      <a href={githubUrl} target="_blank" rel="noopener noreferrer" class={`${hover} ${focusRing}`}>
+        GitHub<span class="sr-only"> (opens in a new tab)</span>
+      </a>
+    </li>
+    <li aria-hidden="true" class={separator}>|</li>
+    <li>
+      <a href={resumeUrl} target="_blank" rel="noopener noreferrer" class={`${hover} ${focusRing}`}>
+        Resume<span class="sr-only"> (opens in a new tab)</span>
+      </a>
+    </li>
+  </ul>
+
+  <!-- Announces "Email address copied" to screen readers. -->
+  <p id="copy-status" class="sr-only" aria-live="polite"></p>
+</aside>
+
+<script>
+  const bar = document.getElementById('contact-bar');
+  const sections = [...document.querySelectorAll<HTMLElement>('main section[id]')];
+
+  // 1. Match the bar to the section just above it.
+  if (bar && sections.length) {
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const probe = innerHeight - bar.offsetHeight - 1; // just above the bar
+      let current = sections[0];
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= probe) current = section;
+      }
+      bar.dataset.section = current.id;
+    };
+    const queue = () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(update);
+      }
+    };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue);
+    update();
+  }
+
+  // 2. EMAIL: copy the address and show "Copied!" for 2 seconds.
+  const button = document.getElementById('copy-email');
+  const label = button?.querySelector<HTMLElement>('[data-label]');
+  const status = document.getElementById('copy-status');
+
+  if (button && label && status) {
+    let timer: number | undefined;
+    button.addEventListener('click', async () => {
+      const email = button.dataset.email ?? '';
+      try {
+        await navigator.clipboard.writeText(email);
+      } catch {
+        window.location.href = `mailto:${email}`;
+        return;
+      }
+      label.textContent = 'Copied!';
+      status.textContent = 'Email address copied';
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        label.textContent = 'Email';
+        status.textContent = '';
+      }, 2000);
+    });
+  }
+</script>

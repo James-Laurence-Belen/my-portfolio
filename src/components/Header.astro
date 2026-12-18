@@ -5,8 +5,9 @@
 // drop-down menu opened by the menu (hamburger) button.
 import { site } from '../data/site';
 
+// Current section and hover (mouse only): the section's highlight color.
 const linkClass =
-  'aria-[current=location]:text-(--bar-active) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current';
+  'hover:text-(--bar-active) aria-[current=location]:text-(--bar-active) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current';
 ---
 
 <a

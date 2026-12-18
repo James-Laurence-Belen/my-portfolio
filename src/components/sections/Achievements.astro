@@ -1,6 +1,7 @@
 ---
 // Achievements section (#achievements): heading and the list of competition results.
 // Positions follow the Figma frame at 1440px wide (see Hero.astro for the scaling method).
+// Phones: extra bottom padding (pb-32) keeps the last result clear of the fixed contact bar.
 import SectionHeading from '../SectionHeading.astro';
 import AchievementItem from '../AchievementItem.astro';
 import { achievements } from '../../data/achievements';
@@ -8,7 +9,7 @@ import { achievements } from '../../data/achievements';
 
 <section id="achievements" class="scroll-mt-17 bg-orange text-white lg:min-h-screen lg:scroll-mt-0">
   <div
-    class="mx-auto max-w-[1440px] px-6 pt-16 pb-16 lg:px-[min(96px,6.667vw)] lg:pt-[min(114px,7.917vw)] lg:pb-[min(96px,6.667vw)]"
+    class="mx-auto max-w-[1440px] px-6 pt-16 pb-32 lg:px-[min(96px,6.667vw)] lg:pt-[min(114px,7.917vw)] lg:pb-[min(96px,6.667vw)]"
   >
     <SectionHeading size="md">My Achievements</SectionHeading>
 

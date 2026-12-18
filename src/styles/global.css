@@ -23,9 +23,9 @@
 }
 
 /*
- * Bar colors (header, contact bar): the bars match the section underneath them.
+ * Bar colors (header, contact bar): the bars match the section next to them.
  * A script sets data-section on each bar; its classes read these variables,
- * e.g. bg-(--bar-bg). --bar-active is the current nav link (all pass 3:1 for 24px text).
+ * e.g. bg-(--bar-bg). --bar-active is the current nav link and the hover color (all pass 3:1 for 24px text).
  */
 [data-section='about'] {
   --bar-bg: var(--color-olive);
