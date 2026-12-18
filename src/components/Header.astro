@@ -3,7 +3,13 @@
 // Its colors follow the section underneath it (data-section + bar variables in global.css).
 // Positions follow the Figma frame at 1440px wide. Below 1024px the nav moves into a
 // drop-down menu opened by the menu (hamburger) button.
+// logoOnly (used on the 404 page): just the logo, linking to the home page; no nav or menu.
 import { site } from '../data/site';
+
+interface Props {
+  logoOnly?: boolean;
+}
+const { logoOnly = false } = Astro.props;
 
 // Current section and hover (mouse only): the section's highlight color.
 const linkClass =
@@ -29,75 +35,86 @@ const linkClass =
       class="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-3 lg:pt-[min(9px,0.625vw)] lg:pr-[min(37px,2.569vw)] lg:pb-[min(9px,0.625vw)] lg:pl-[min(18px,1.25vw)]"
     >
       <a
-        href="#top"
-        aria-label={`${site.logo}, back to top`}
+        href={logoOnly ? '/' : '#top'}
+        aria-label={logoOnly ? `${site.logo}, home` : `${site.logo}, back to top`}
         class="font-display text-[40px] leading-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current lg:text-[min(64px,4.444vw)]"
       >
         {site.logo}
       </a>
 
-      <!-- Desktop nav -->
-      <nav aria-label="Main" class="hidden lg:mt-[min(10px,0.694vw)] lg:block">
-        <ul class="flex items-center text-[clamp(20px,1.667vw,24px)] uppercase">
+      {
+        !logoOnly && (
+          <>
+          <!-- Desktop nav -->
+          <nav aria-label="Main" class="hidden lg:mt-[min(10px,0.694vw)] lg:block">
+            <ul class="flex items-center text-[clamp(20px,1.667vw,24px)] uppercase">
+              {
+                site.nav.map((item, i) => (
+                  <>
+                    {i > 0 && (
+                      <li aria-hidden="true" class="px-[min(18px,1.25vw)]">
+                        |
+                      </li>
+                    )}
+                    <li>
+                      <a href={item.href} data-nav aria-current={i === 0 ? 'location' : undefined} class={linkClass}>
+                        {item.label}
+                      </a>
+                    </li>
+                  </>
+                ))
+              }
+            </ul>
+          </nav>
+
+          <!-- Phone menu button: hamburger icon, an X while open. aria-expanded tells screen readers its state. -->
+          <button
+            id="menu-button"
+            type="button"
+            aria-label="Menu"
+            aria-expanded="false"
+            aria-controls="phone-menu"
+            class="-mr-2 flex size-11 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current lg:hidden"
+          >
+            <svg data-icon-closed viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 6h18M3 12h18M3 18h18" stroke-linecap="round"></path>
+            </svg>
+            <svg data-icon-open viewBox="0 0 24 24" class="hidden size-8" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M5 5l14 14M19 5L5 19" stroke-linecap="round"></path>
+            </svg>
+          </button>
+          </>
+        )
+      }
+    </div>
+  </div>
+
+  {
+    !logoOnly && (
+      <>
+      <!-- Phone menu: drops down below the bar, in the same colors, with a thin line in the text color
+           underneath so it reads as a menu rather than page content. Slightly transparent (90%) with a soft blur behind it, so the links stay readable. -->
+      <nav id="phone-menu" aria-label="Main" class="border-b border-current bg-(--bar-bg)/90 backdrop-blur-md lg:hidden" hidden>
+        <ul class="flex flex-col px-6 pb-6 text-2xl uppercase">
           {
             site.nav.map((item, i) => (
-              <>
-                {i > 0 && (
-                  <li aria-hidden="true" class="px-[min(18px,1.25vw)]">
-                    |
-                  </li>
-                )}
-                <li>
-                  <a href={item.href} data-nav aria-current={i === 0 ? 'location' : undefined} class={linkClass}>
-                    {item.label}
-                  </a>
-                </li>
-              </>
+              <li>
+                <a
+                  href={item.href}
+                  data-nav
+                  aria-current={i === 0 ? 'location' : undefined}
+                  class={`block py-3 ${linkClass}`}
+                >
+                  {item.label}
+                </a>
+              </li>
             ))
           }
         </ul>
       </nav>
-
-      <!-- Phone menu button: hamburger icon, an X while open. aria-expanded tells screen readers its state. -->
-      <button
-        id="menu-button"
-        type="button"
-        aria-label="Menu"
-        aria-expanded="false"
-        aria-controls="phone-menu"
-        class="-mr-2 flex size-11 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current lg:hidden"
-      >
-        <svg data-icon-closed viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M3 6h18M3 12h18M3 18h18" stroke-linecap="round"></path>
-        </svg>
-        <svg data-icon-open viewBox="0 0 24 24" class="hidden size-8" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M5 5l14 14M19 5L5 19" stroke-linecap="round"></path>
-        </svg>
-      </button>
-    </div>
-
-  </div>
-
-  <!-- Phone menu: drops down below the bar, in the same colors, with a thin line in the text color
-       underneath so it reads as a menu rather than page content. Slightly transparent (90%) with a soft blur behind it, so the links stay readable. -->
-  <nav id="phone-menu" aria-label="Main" class="border-b border-current bg-(--bar-bg)/90 backdrop-blur-md lg:hidden" hidden>
-    <ul class="flex flex-col px-6 pb-6 text-2xl uppercase">
-      {
-        site.nav.map((item, i) => (
-          <li>
-            <a
-              href={item.href}
-              data-nav
-              aria-current={i === 0 ? 'location' : undefined}
-              class={`block py-3 ${linkClass}`}
-            >
-              {item.label}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </nav>
+      </>
+    )
+  }
 </header>
 
 <script>
