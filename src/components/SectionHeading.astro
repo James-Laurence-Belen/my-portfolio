@@ -1,0 +1,21 @@
+---
+// Large section title ("MY PROJECTS", "MY ACHIEVEMENTS"): Climate Crisis, capitals.
+// Desktop: 128px at 1440px wide, scaling down with the screen. Phone: as large as fits.
+interface Props {
+  align?: 'left' | 'right';
+  /** Extra classes, e.g. spacing or a size override. */
+  class?: string;
+}
+
+const { align = 'left', class: className = '' } = Astro.props;
+---
+
+<h2
+  class:list={[
+    'font-display text-[min(calc((100vw-48px)*0.12),96px)] leading-[0.9375] uppercase lg:text-[min(128px,8.889vw)]',
+    align === 'right' ? 'text-right' : 'text-left',
+    className
+  ]}
+>
+  <slot />
+</h2>

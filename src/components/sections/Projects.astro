@@ -1,0 +1,16 @@
+---
+// Projects section (#projects): heading and the project slider.
+// Positions follow the Figma frame at 1440px wide (see Hero.astro for the scaling method).
+import SectionHeading from '../SectionHeading.astro';
+import ProjectSlider from '../ProjectSlider';
+import { projects } from '../../data/projects';
+---
+
+<section id="projects" class="bg-sage text-ink lg:min-h-screen">
+  <div
+    class="mx-auto max-w-[1440px] px-6 pt-16 pb-16 lg:pt-[min(111px,7.708vw)] lg:pr-[min(78px,5.417vw)] lg:pb-[min(96px,6.667vw)] lg:pl-[min(96px,6.667vw)]"
+  >
+    <SectionHeading align="right">My Projects</SectionHeading>
+    <ProjectSlider projects={projects} />
+  </div>
+</section>
