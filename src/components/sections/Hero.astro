@@ -1,0 +1,46 @@
+---
+// Hero / About section (#about): name, roles and bio from src/data/site.ts.
+//
+// Sizes follow the Figma frame at 1440px wide and scale down with the screen
+// (e.g. 128px = 8.889vw at 1440px). Below 1024px (Tailwind `lg`) the phone layout applies.
+import { site } from '../../data/site';
+
+const nameLines = site.name.split(' ');
+---
+
+<section id="about" class="bg-olive text-white lg:min-h-screen">
+  <div
+    class="mx-auto max-w-[1440px] px-6 pt-32 pb-16 lg:px-[min(96px,6.667vw)] lg:pt-[min(160px,11.111vw)] lg:pb-[min(96px,6.667vw)]"
+  >
+    <!-- Name: always 3 lines. Phone: as large as fits the screen width. -->
+    <h1
+      class="font-display text-[min(calc((100vw-48px)*0.12),96px)] leading-[0.9375] uppercase lg:text-[min(128px,8.889vw)]"
+    >
+      {nameLines.map((line) => <span class="block">{line}</span>)}
+    </h1>
+
+    <!-- Roles: phone = one per line (20px below 360px wide so each fits on one line);
+         desktop = one centered line with separators. -->
+    <p
+      class="mt-8 flex flex-col gap-1 text-2xl uppercase max-[359px]:text-xl lg:-mx-[min(96px,6.667vw)] lg:mt-[min(5px,0.347vw)] lg:flex-row lg:justify-center lg:gap-[0.7em] lg:text-[clamp(24px,2.222vw,32px)]"
+    >
+      {
+        site.roles.map((role, i) => (
+          <>
+            {i > 0 && (
+              <span class="hidden lg:inline" aria-hidden="true">
+                |
+              </span>
+            )}
+            <span>{role}</span>
+          </>
+        ))
+      }
+    </p>
+
+    <!-- Bio: not in Figma; left-aligned with the name. -->
+    <p class="mt-8 max-w-[760px] text-xl lg:mt-[min(56px,3.889vw)] lg:text-2xl">
+      {site.bio}
+    </p>
+  </div>
+</section>
