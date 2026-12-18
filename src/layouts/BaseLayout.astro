@@ -26,9 +26,11 @@ const { title = site.seo.title, description = site.seo.description, noindex = fa
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex" />}
 
-    <!-- PLACEHOLDER: Astro's default icon, replaced with a "JLB" icon in M6 (header). -->
+    <!-- Icons: "J" for browser tabs (SVG, with a 16/32/48px .ico for older browsers);
+         the full "JLB" for the iPhone home screen. Letters are Climate Crisis turned into shapes. -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <!-- Fonts (configured in astro.config.mjs). Only what the hero shows first is preloaded. -->
     <Font cssVariable="--font-climate-crisis" preload />
