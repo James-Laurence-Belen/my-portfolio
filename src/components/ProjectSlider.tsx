@@ -3,7 +3,8 @@
 // - Keyboard focus entering the slider stops rotation until the visitor presses Play.
 // - No auto-rotation when the device is set to reduce motion (visitors can still press Play).
 // - All slides are stacked in one grid cell and cross-fade, so the layout never jumps.
-// The description overlay on the image is added in the next step.
+// - The image is a button: hover or keyboard focus shows the project description over it;
+//   a click or tap keeps it open (and stops rotation) until clicked again or the slide changes.
 import { useEffect, useState } from 'react';
 import type { Project } from '../data/projects';
 
@@ -32,11 +33,16 @@ export default function ProjectSlider({ projects }: Props) {
   const [ready, setReady] = useState(false);
   // Read by screen readers when the visitor changes the slide (not during auto-rotation).
   const [announcement, setAnnouncement] = useState('');
+  // Description kept open by a click or tap (hover and keyboard focus show it without this).
+  const [descOpen, setDescOpen] = useState(false);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setStopped(true);
     setReady(true);
   }, []);
+
+  // Any slide change closes the description.
+  useEffect(() => setDescOpen(false), [index]);
 
   const rotating = ready && !stopped && !hovered && count > 1;
 
@@ -65,23 +71,60 @@ export default function ProjectSlider({ projects }: Props) {
       onMouseLeave={() => setHovered(false)}
       onFocus={() => setStopped(true)}
     >
-      {/* Images: 604×518 in Figma. Gray placeholder until a real screenshot is added. */}
+      {/* Images: 604×518 in Figma. Gray placeholder until a real screenshot is added.
+          Each image is a button that reveals the description (overlay shown via CSS on
+          hover or keyboard focus, or by descOpen after a click/tap). */}
       <div className="grid w-full lg:w-[min(604px,41.944vw)] lg:shrink-0">
-        {projects.map((project, i) => (
-          <div key={project.id} className={`aspect-[604/518] ${layer(i === index)}`}>
-            {project.image ? (
-              <img
-                src={project.image.src}
-                width={project.image.width}
-                height={project.image.height}
-                alt={project.imageAlt}
-                className="h-full w-full object-cover"
-              />
-            ) : (
-              <div role="img" aria-label={project.imageAlt} className="h-full w-full bg-placeholder" />
-            )}
-          </div>
-        ))}
+        {projects.map((project, i) => {
+          const open = descOpen && i === index;
+          const descId = `${project.id}-description`;
+          return (
+            <div key={project.id} className={`aspect-[604/518] ${layer(i === index)}`}>
+              <button
+                type="button"
+                aria-label={`About ${project.name}`}
+                aria-describedby={descId}
+                aria-expanded={open}
+                onClick={() => setDescOpen((o) => !o)}
+                className="group relative block h-full w-full cursor-pointer overflow-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ink"
+              >
+                {project.image ? (
+                  <img
+                    src={project.image.src}
+                    width={project.image.width}
+                    height={project.image.height}
+                    alt={project.imageAlt}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div role="img" aria-label={project.imageAlt} className="h-full w-full bg-placeholder" />
+                )}
+
+                {/* Hint: an "i" icon in the corner, hidden while the description shows. */}
+                <span
+                  aria-hidden="true"
+                  className={`absolute bottom-4 left-4 flex size-10 items-center justify-center rounded-full bg-ink text-white transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0 motion-reduce:transition-none ${
+                    open ? 'opacity-0' : 'opacity-100'
+                  }`}
+                >
+                  <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 11v6M12 7.5v.01" strokeLinecap="round" />
+                  </svg>
+                </span>
+
+                {/* Description overlay. */}
+                <span
+                  className={`absolute inset-0 flex items-center justify-center bg-ink p-6 text-center text-xl text-white transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none lg:p-[min(48px,3.333vw)] lg:text-[clamp(20px,1.667vw,24px)] ${
+                    open ? 'opacity-100' : 'opacity-0'
+                  }`}
+                >
+                  <span id={descId}>{project.description}</span>
+                </span>
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       {/* Text and controls: centered beside the image on desktop. */}
