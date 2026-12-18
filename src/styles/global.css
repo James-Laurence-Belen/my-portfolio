@@ -1,1 +1,23 @@
 @import "tailwindcss";
+
+/* Design tokens (HANDOFF.md, Phase 2 › Step 5) */
+@theme {
+  /* Colors: bg-olive, text-ink, border-placeholder, ... */
+  --color-olive: #656933;
+  --color-sage: #cfd2a3;
+  --color-orange: #ba6e2a;
+  --color-ink: #1e1e1e;
+  --color-white: #ffffff;
+  --color-placeholder: #d9d9d9;
+}
+
+/*
+ * Fonts: font-display, font-title, font-serif.
+ * "inline" makes each class use Astro's font variable directly. Astro sets
+ * those variables through the <Font /> tags in the page head (astro.config.mjs).
+ */
+@theme inline {
+  --font-display: var(--font-climate-crisis);
+  --font-title: var(--font-bbh-bogle);
+  --font-serif: var(--font-ibm-plex-serif);
+}
