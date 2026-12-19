@@ -6,6 +6,7 @@ interface Props {
   /**
    * 'lg' = 128px (longest line about 7.8em, e.g. "PROJECTS").
    * 'md' = 100px, for longer words such as "ACHIEVEMENTS" (about 11.6em), so it stays on 2 lines.
+   *        Never below 24px: white on orange needs large text.
    */
   size?: 'lg' | 'md';
   /** Extra classes, e.g. spacing. */
@@ -16,7 +17,7 @@ const { align = 'left', size = 'lg', class: className = '' } = Astro.props;
 
 const sizes = {
   lg: 'text-[min(calc((100vw-48px)*0.12),96px)] lg:text-[min(128px,8.889vw)]',
-  md: 'text-[min(calc((100vw-48px)*0.085),72px)] lg:text-[min(100px,6.944vw)]'
+  md: 'text-[clamp(24px,calc((100vw-48px)*0.085),72px)] lg:text-[min(100px,6.944vw)]'
 };
 ---
 

@@ -1,8 +1,9 @@
 ---
 // Contact bar, fixed to the bottom: EMAIL (copies the address), GITHUB and RESUME, all plain text.
 // Its colors follow the section just above it (data-section + bar variables in global.css).
-// Text is smaller than the Figma row (32px) by the user's choice: it matches the header nav,
-// 20-24px on desktop and 20px on phones (evenly spaced, no separators).
+// Text is smaller than the Figma row (32px) by the user's choice: 24px, like the header nav.
+// Don't go below 24px: white on the orange section only has enough contrast for large text.
+// Phones: evenly spaced, no separators.
 import { site } from '../data/site';
 
 const { email, githubUrl, resumeUrl } = site.contact;
@@ -19,7 +20,7 @@ const hover = 'hover:text-(--bar-active)';
   class="fixed inset-x-0 bottom-0 z-40 bg-(--bar-bg) text-(--bar-fg)"
 >
   <ul
-    class="mx-auto flex max-w-[1440px] items-center justify-evenly px-2 py-2.5 text-xl uppercase lg:justify-center lg:py-[min(12px,0.833vw)] lg:text-[clamp(20px,1.667vw,24px)]"
+    class="mx-auto flex max-w-[1440px] items-center justify-evenly px-2 py-2.5 text-2xl uppercase lg:justify-center lg:py-[min(12px,0.833vw)]"
   >
     <li>
       <!-- Copies the address; falls back to the visitor's email app if copying is blocked. -->

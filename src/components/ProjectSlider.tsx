@@ -166,8 +166,13 @@ export default function ProjectSlider({ projects }: Props) {
                 </p>
                 <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3 lg:mt-[min(24px,1.667vw)]">
                   {project.demo && (
-                    <button type="button" onClick={() => setTrying(project)} className={`cursor-pointer ${linkClass}`}>
-                      Try it<span className="sr-only">: {project.name} demo</span>
+                    <button
+                      type="button"
+                      aria-label={`Try it: ${project.name} demo`}
+                      onClick={() => setTrying(project)}
+                      className={`cursor-pointer ${linkClass}`}
+                    >
+                      Try it
                     </button>
                   )}
                   <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>

@@ -18,8 +18,15 @@ const demoFolders = {
   }
 };
 
+const host = /** @type {any} */ (globalThis).process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const siteUrl = host ? `https://${host}` : 'http://localhost:4321';
+
 // https://astro.build/config
 export default defineConfig({
+  // The public address, used for the canonical link and share preview.
+  // Vercel provides it while building.
+  site: siteUrl,
+
   integrations: [react()],
 
   vite: {
