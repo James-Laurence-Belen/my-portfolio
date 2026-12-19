@@ -43,6 +43,13 @@
   --bar-active: var(--color-ink);
 }
 
+/* Section links glide to their section. Visitors who turn animations off on their device get an instant jump. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
 /* Keep the page still behind an open demo window, without it shifting sideways. */
 html:has(dialog[open]) {
   overflow: hidden;
