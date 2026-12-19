@@ -5,12 +5,25 @@ import react from '@astrojs/react';
 
 import tailwindcss from '@tailwindcss/vite';
 
+// Dev server only: open a demo folder's index.html, as the live site does.
+// (Project demos are ready-built files in public/demos/.)
+const demoFolders = {
+  name: 'demo-folders',
+  /** @param {any} server */
+  configureServer(server) {
+    server.middlewares.use((/** @type {any} */ req, /** @type {any} */ _res, /** @type {() => void} */ next) => {
+      req.url = req.url?.replace(/^(\/demos\/[^?]*\/)(?=\?|$)/, '$1index.html');
+      next();
+    });
+  }
+};
+
 // https://astro.build/config
 export default defineConfig({
   integrations: [react()],
 
   vite: {
-    plugins: [tailwindcss()]
+    plugins: [tailwindcss(), demoFolders]
   },
 
   // Fonts are downloaded at build time and served from this site.

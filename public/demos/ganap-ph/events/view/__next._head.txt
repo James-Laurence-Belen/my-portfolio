@@ -1,0 +1,6 @@
+1:"$Sreact.fragment"
+2:I[97367,["/demos/ganap-ph/_next/static/chunks/11u5kjl04acf9.js","/demos/ganap-ph/_next/static/chunks/0d3shmwh5_nmn.js"],"ViewportBoundary"]
+3:I[97367,["/demos/ganap-ph/_next/static/chunks/11u5kjl04acf9.js","/demos/ganap-ph/_next/static/chunks/0d3shmwh5_nmn.js"],"MetadataBoundary"]
+4:"$Sreact.suspense"
+5:I[27201,["/demos/ganap-ph/_next/static/chunks/11u5kjl04acf9.js","/demos/ganap-ph/_next/static/chunks/0d3shmwh5_nmn.js"],"IconMark"]
+0:{"rsc":["$","$1","h",{"children":[null,["$","$L2",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","div",null,{"hidden":true,"children":["$","$L3",null,{"children":["$","$4",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"GanapPH - Discover Local Events"}],["$","meta","1",{"name":"description","content":"Discover magical experiences in your local community. Find festivals, markets, and gatherings in your area."}],["$","meta","2",{"name":"robots","content":"noindex"}],["$","link","3",{"rel":"icon","href":"/demos/ganap-ph/icon.svg?icon.15t2vq2xvozgn.svg","sizes":"any","type":"image/svg+xml"}],["$","$L5","4",{}]]}]}]}],null]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"kMTSRz0lx56hDTQoMZpgz"}

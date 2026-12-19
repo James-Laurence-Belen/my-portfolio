@@ -1,5 +1,4 @@
 // Site-wide content: who you are, how to reach you, and page defaults.
-// Search the project for "[PLACEHOLDER]" to find everything still to replace (M9).
 //
 // Text is stored in normal case. Sections that show it in capitals (as in Figma)
 // do that with CSS, so the same text also reads naturally in tab titles and search results.
@@ -22,7 +21,7 @@ export interface SiteInfo {
     /** Copied to the clipboard by the EMAIL button. */
     email: string;
     githubUrl: string;
-    /** Google Drive link to the resume PDF, shared as "Anyone with the link: Viewer". */
+    /** Resume PDF in public/. Keep the phone number and home address out of it. */
     resumeUrl: string;
   };
   /** Defaults for the page <title> and search-result description. */
@@ -36,19 +35,19 @@ export const site: SiteInfo = {
   name: 'James Laurence Belen',
   logo: 'JLB',
   roles: ['Computer Engineer', 'Software Developer', 'Full Stack Developer'],
-  bio: '[PLACEHOLDER] A short bio of 2–3 sentences about who you are and what you build.',
+  bio: "I'm a Computer Engineering student at Bulacan State University who builds web and mobile apps, from database to interface. I work mostly with Next.js, TypeScript, PostgreSQL, Flutter and Firebase.",
   nav: [
     { label: 'About', href: '#about' },
     { label: 'Projects', href: '#projects' },
     { label: 'Achievements', href: '#achievements' }
   ],
   contact: {
-    email: '[PLACEHOLDER] email address',
-    githubUrl: '[PLACEHOLDER] GitHub profile URL',
-    resumeUrl: '[PLACEHOLDER] Google Drive resume link'
+    email: 'jameslaurencebelen@gmail.com',
+    githubUrl: 'https://github.com/James-Laurence-Belen',
+    resumeUrl: '/James-Laurence-Belen-Resume.pdf'
   },
   seo: {
     title: 'James Laurence Belen | Software Developer',
-    description: '[PLACEHOLDER] One-sentence description of you for search results.'
+    description: 'Computer Engineering student and full-stack developer building web and mobile apps with Next.js, TypeScript, PostgreSQL, Flutter and Firebase.'
   }
 };

@@ -1,5 +1,5 @@
 ---
-// One competition result: title, italic track line with the year, and a one-line description.
+// One competition result: title and italic track line with the date.
 // White on orange passes contrast only for large text, so nothing here goes below 24px
 // (BBH Bogle titles are 28px on phones and 40px on desktop).
 import type { Achievement } from '../data/achievements';
@@ -15,6 +15,5 @@ const { achievement } = Astro.props;
   <h3 class="font-title text-[28px] leading-[1.2] uppercase lg:text-[min(40px,2.778vw)]">
     {achievement.competition} — {achievement.placing}
   </h3>
-  <p class="mt-1 text-2xl italic lg:-mt-[min(5px,0.347vw)]">{achievement.track}, {achievement.year}</p>
-  <p class="mt-1 text-2xl">{achievement.description}</p>
+  <p class="mt-1 text-2xl italic lg:-mt-[min(5px,0.347vw)]">{achievement.track}, {achievement.date}</p>
 </li>
