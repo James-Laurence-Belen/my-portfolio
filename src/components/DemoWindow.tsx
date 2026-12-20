@@ -1,28 +1,191 @@
 // A window over the page with a project's browser demo inside (native modal <dialog>:
 // keeps keyboard focus inside, closes with Esc, returns focus to the button that opened it).
-// The demo is only downloaded while the window is open. It uses sample data and no server.
-import { useEffect, useRef } from 'react';
+// Opening has three phases; closing plays them in reverse:
+//   1. the project's picture flies from the slider to the center;
+//   2. it stretches in one direction only (sideways or up and down) to the size of the window;
+//   3. the black header slides up from behind it.
+// The picture then fades into the demo once that has loaded. With reduced motion, it just opens and closes.
+// The demo is only downloaded once the window is open. It uses sample data and no server.
+import { useEffect, useRef, useState } from 'react';
 import type { ProjectDemo } from '../data/projects';
+
+/** A demo whose screen captures were compressed at build time (see Projects.astro). */
+export type WindowDemo = Omit<ProjectDemo, 'screens'> & { screens: { width: number; time?: 'day' | 'night'; src: string }[] };
+
+/** The capture closest to the window's width on this screen, and right for the time of day. */
+export const pickScreen = ({ screens, layout }: WindowDemo) => {
+  const width = innerWidth < 640 ? innerWidth : layout === 'phone' ? 430 : Math.min(1280, innerWidth - 48);
+  const hour = new Date().getHours();
+  const time = hour >= 18 || hour < 6 ? 'night' : 'day';
+  return screens
+    .filter((s) => !s.time || s.time === time)
+   .sort((a, b) => Math.abs(a.width - width) - Math.abs(b.width - width))[0];
+};
 
 interface Props {
   name: string;
-  demo: ProjectDemo;
+  demo: WindowDemo;
+  image?: { src: string; srcSet: string; width: number };
+  /** The picture in the slider that the window grows out of. */
+  origin: HTMLElement;
   onClose: () => void;
 }
 
-export default function DemoWindow({ name, demo, onClose }: Props) {
+const GLIDE = 'cubic-bezier(0.65, 0, 0.15, 1)';
+
+export default function DemoWindow({ name, demo, image, origin, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
 
+  const panel = useRef<HTMLDivElement>(null);
+  const flyer = useRef<HTMLDivElement>(null);
+  const header = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const picture = useRef<HTMLImageElement>(null);
+  const capture = useRef<HTMLImageElement>(null);
+  const [screen] = useState(() => pickScreen(demo));
+  const closing = useRef(false);
+  // Loading the demo waits for the animation, so the two don't compete and make it stutter.
+  const [ready, setReady] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  // Runs the three phases; 'reverse' plays them backwards.
+  const play = (direction: 'normal' | 'reverse') => {
+    const from = origin.getBoundingClientRect();
+    const to = body.current!.getBoundingClientRect();
+    // At the center, the picture already matches the window in one direction, so phase 2 only needs the other.
+    const scale = Math.min(to.width / from.width, to.height / from.height);
+    const x = to.left + to.width / 2 - (from.left + from.width / 2);
+    const y = to.top + to.height / 2 - (from.top + from.height / 2);
+    const centered = `translate(${x}px, ${y}px) scale(${scale})`;
+    const box = (width: number, height: number) => ({
+      left: `${from.left + (from.width - width) / 2}px`,
+      top: `${from.top + (from.height - height) / 2}px`,
+      width: `${width}px`,
+      height: `${height}px`
+    });
+    const small = box(from.width, from.height);
+    const full = box(to.width / scale, to.height / scale);
+
+    const options = { duration: direction === 'normal' ? 1450 : 1000, direction, fill: 'both' } as const;
+    const [centerAt, stretchedAt] = [0.45, 0.77];
+    const animations = [
+      flyer.current!.animate(
+        [
+          { ...small, transform: 'none', easing: GLIDE },
+          { ...small, transform: centered, offset: centerAt, easing: GLIDE },
+          { ...full, transform: centered, offset: stretchedAt },
+          { ...full, transform: centered }
+        ],
+        options
+      ),
+      // The window waits behind the picture until the picture covers it.
+      panel.current!.animate([{ opacity: 0 }, { opacity: 0, offset: stretchedAt }, { opacity: 1, offset: stretchedAt }, { opacity: 1 }], options),
+      header.current!.animate(
+        [
+          { transform: 'translateY(101%)' },
+          { transform: 'translateY(101%)', offset: stretchedAt, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+          { transform: 'none' }
+        ],
+        options
+      ),
+      dialog.current!.animate([{ opacity: 0 }, { opacity: 1, offset: centerAt }, { opacity: 1 }], {
+        ...options,
+        pseudoElement: '::backdrop'
+      })
+    ];
+    if (screen && picture.current && capture.current) {
+      // Websites: the picture fades into a capture of the demo at the window's real width,
+      // both pinned to the top, so the site's own header stays in view. They start at the same text size.
+      // Mobile apps: the picture glides until its left phone fills the window, then turns into the capture.
+      const ratio =
+        demo.frame || screen.width < 640 ? 1 : (from.width * scale) / image!.width / (to.width / screen.width);
+      // Solid behind the fade, so the page never shows through the growing edges.
+      flyer.current!.style.background = demo.frame ? '#656933' : '#fff7dc';
+      Object.assign(picture.current.style, { width: `${from.width}px`, height: `${from.height}px` });
+      capture.current.style.width = `${to.width / scale}px`;
+      const at = (size: number, x = 0, y = 0) => `translate(calc(-50% + ${x}px), ${y}px) scale(${size})`;
+      let end = at(1 / ratio);
+      if (demo.frame) {
+        const pixel = from.width / image!.width;
+        const size = image!.width / demo.frame.width;
+        end = at(size, (image!.width / 2 - demo.frame.x) * pixel * size - from.width / 2, -demo.frame.y * pixel * size);
+      }
+      animations.push(
+        picture.current.animate(
+          [
+            { transform: at(1) },
+            { transform: at(1), offset: centerAt, easing: GLIDE },
+            { transform: end, offset: stretchedAt },
+            { transform: end }
+          ],
+          options
+        ),
+        capture.current.animate(
+          [
+            { transform: at(ratio), opacity: 0 },
+            { transform: at(ratio), opacity: 0, offset: demo.frame ? stretchedAt - 0.1 : centerAt, easing: GLIDE },
+            { transform: at(1), opacity: 1, offset: stretchedAt },
+            { transform: at(1), opacity: 1 }
+          ],
+          options
+        )
+      );
+    }
+    return Promise.all(animations.map((a) => a.finished));
+  };
+
+  const fadePicture = (opacity: 0 | 1, duration: number) =>
+    flyer.current!.animate({ opacity }, { duration, fill: 'forwards', easing: 'ease-out' }).finished;
+
+  const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   useEffect(() => {
     dialog.current?.showModal();
+    // The picture itself leaves the slider (it stays in place, unseen, so nothing moves).
+    origin.style.opacity = '0';
+    if (still()) {
+      flyer.current!.style.display = 'none';
+      setReady(true);
+    }
+    else play('normal').then(() => setReady(true), () => {});
+    return () => {
+      origin.style.opacity = '';
+    };
   }, []);
 
-  const close = () => dialog.current?.close();
+  const close = async () => {
+    if (closing.current) return;
+    closing.current = true;
+    if (!still()) {
+      flyer.current!.style.display = '';
+      // Bring the picture back over the demo first.
+      if (loaded) await fadePicture(1, 180);
+      await play('reverse').catch(() => {});
+    }
+    origin.style.opacity = '';
+    dialog.current?.close();
+  };
 
   // Key presses inside the demo don't reach this page, so listen there too: Esc always gets out.
-  const onLoad = () =>
-    frame.current?.contentWindow?.addEventListener('keydown', (e) => e.key === 'Escape' && close(), true);
+  const onLoad = () => {
+    const inside = frame.current!.contentWindow!;
+    let shown = false;
+    const reveal = () => {
+      if (shown || !frame.current) return;
+      shown = true;
+      frame.current.style.background = 'white';
+      setLoaded(true);
+      if (!closing.current && !still()) fadePicture(0, 450);
+    };
+    // QUIRE (Flutter) starts drawing some time after loading, then shows its logo for 1.3 seconds.
+    // Keep the picture until its first real screen is there.
+    if (demo.layout === 'phone' && !inside.document.querySelector('flutter-view canvas')) {
+      inside.addEventListener('flutter-first-frame', () => setTimeout(reveal, 1500));
+      setTimeout(reveal, 10000);
+    } else reveal();
+    frame.current!.contentWindow?.addEventListener('keydown', (e) => e.key === 'Escape' && close(), true);
+  };
 
   const size =
     demo.layout === 'phone'
@@ -34,12 +197,21 @@ export default function DemoWindow({ name, demo, onClose }: Props) {
       ref={dialog}
       aria-labelledby="demo-title"
       onClose={onClose}
+      onCancel={(e) => {
+        // Esc: play the closing animation first.
+        e.preventDefault();
+        close();
+      }}
       // A click on the dimmed page around the window closes it.
       onClick={(e) => e.target === e.currentTarget && close()}
-      className={`m-auto h-dvh max-h-none w-screen max-w-none overflow-hidden bg-ink text-left text-white backdrop:bg-black/70 ${size}`}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-hidden bg-transparent text-left text-white backdrop:bg-black/70"
     >
-      <div className="flex h-full flex-col">
-        <div className="flex shrink-0 items-center gap-4 py-2 pr-2 pl-4">
+      <div
+        ref={panel}
+        data-demo-panel
+        className={`absolute inset-0 m-auto flex h-full w-full flex-col ${size}`}
+      >
+        <div ref={header} className="flex shrink-0 items-center gap-4 bg-ink py-2 pr-2 pl-4">
           <div className="min-w-0 flex-1">
             <h2 id="demo-title" className="font-title text-xl leading-[1.2] uppercase">
               {name} <span className="sr-only">demo</span>
@@ -57,11 +229,30 @@ export default function DemoWindow({ name, demo, onClose }: Props) {
             </svg>
           </button>
         </div>
-        <div className="relative flex-1 bg-white">
-          <p className="absolute inset-0 flex items-center justify-center text-ink">Loading the demo…</p>
-          <iframe ref={frame} src={demo.path} title={`${name} demo`} onLoad={onLoad} className="absolute inset-0 h-full w-full border-0" />
+        <div ref={body} className="relative flex-1 bg-ink">
+          <iframe ref={frame} src={ready ? demo.path : undefined} title={`${name} demo`} onLoad={ready ? onLoad : undefined} className="absolute inset-0 h-full w-full border-0" />
         </div>
       </div>
+
+      {/* The flying picture: a copy of the one in the slider. It stays until the demo has loaded. */}
+      <div ref={flyer} aria-hidden="true" className="pointer-events-none fixed overflow-hidden">
+        {image && (
+          <img
+            ref={picture}
+            src={image.src}
+            srcSet={image.srcSet}
+            sizes="1208px"
+            alt=""
+            className={screen ? 'absolute top-0 left-1/2 max-w-none origin-top object-cover' : 'h-full w-full object-cover'}
+          />
+        )}
+        {screen && (
+          <img ref={capture} src={screen.src} alt="" className="absolute top-0 left-1/2 h-auto max-w-none origin-top" />
+        )}
+      </div>
+      {ready && !loaded && (
+        <p className="pointer-events-none fixed inset-x-0 bottom-10 mx-auto w-fit animate-[slide-rise_300ms_700ms_both] rounded-full bg-ink px-5 py-2">Loading the demo…</p>
+      )}
     </dialog>
   );
 }

@@ -2,16 +2,19 @@
 // - Rotates every 8 seconds; pauses while the mouse is over it.
 // - Keyboard focus entering the slider stops rotation until the visitor presses Play.
 // - No auto-rotation when the device is set to reduce motion (visitors can still press Play).
-// - All slides are stacked in one grid cell and cross-fade, so the layout never jumps.
-// - The image is a button: hover or keyboard focus shows the project description over it;
-//   a click or tap keeps it open (and stops rotation) until clicked again or the slide changes.
-// - "Try it" opens the project's demo in a window over the page; rotation waits while it is open.
-import { useEffect, useState } from 'react';
+// - All slides are stacked in one grid cell, so the layout never jumps. On a change, the next picture is
+//   uncovered from the side (right for Next, left for Previous) and its text rises in, line by line
+//   (animations in global.css). With reduced motion, both change instantly.
+// - On the picture, bottom left: the "Try it" icon (the picture opens into a demo window; rotation waits while it is
+//   open) above the "i" button. Pointing at the "i" shows the description; a click or tap keeps it open and
+//   stops rotation until it is clicked again, Esc is pressed or the slide changes.
+import { useEffect, useState, type CSSProperties } from 'react';
 import type { Project } from '../data/projects';
-import DemoWindow from './DemoWindow';
+import DemoWindow, { pickScreen, type WindowDemo } from './DemoWindow';
 
 /** A project whose screenshot was resized and compressed at build time (see Projects.astro). */
-export type SliderProject = Omit<Project, 'image'> & {
+export type SliderProject = Omit<Project, 'image' | 'demo'> & {
+  demo?: WindowDemo;
   image?: { src: string; srcSet: string; width: number; height: number };
 };
 
@@ -20,15 +23,21 @@ interface Props {
 }
 
 const ROTATION_MS = 8000;
+const IMAGE_SIZES = '(min-width: 1440px) 604px, (min-width: 1024px) 42vw, calc(100vw - 48px)';
 
-// Stacked slide: visible when active, faded out and hidden (from screen readers and Tab too) when not.
-const layer = (active: boolean) =>
-  `col-start-1 row-start-1 transition-[opacity,visibility] duration-300 motion-reduce:transition-none ${
-    active ? 'visible opacity-100' : 'invisible opacity-0'
-  }`;
+// Stacked slide: visible when active, hidden (from screen readers and Tab too) when not.
+const layer = (active: boolean) => `col-start-1 row-start-1 ${active ? 'visible opacity-100' : 'invisible opacity-0'}`;
+
+// The old text fades out quickly; the new text is animated line by line (slide-text-in).
+const textLayer = (active: boolean) =>
+  `${layer(active)} ${active ? '' : 'transition-[opacity,visibility] duration-200 motion-reduce:transition-none'}`;
 
 const buttonClass =
   'flex size-11 items-center justify-center rounded-full border-2 border-ink transition-colors hover:bg-ink hover:text-sage focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ink';
+
+// Focus ring that shows on any picture: white with a dark edge.
+const overlayFocus =
+  'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:ring-6 focus-visible:ring-ink';
 
 const linkClass =
   'text-xl uppercase underline underline-offset-4 lg:text-[clamp(20px,1.667vw,24px)]';
@@ -36,6 +45,8 @@ const linkClass =
 export default function ProjectSlider({ projects }: Props) {
   const count = projects.length;
   const [index, setIndex] = useState(0);
+  // The change being animated: the slide leaving, and the side the next one comes from (1 = right, -1 = left).
+  const [move, setMove] = useState<{ from: number; side: 1 | -1 } | null>(null);
   // Stopped by the Pause button, by keyboard focus, or by reduced motion.
   const [stopped, setStopped] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -43,25 +54,41 @@ export default function ProjectSlider({ projects }: Props) {
   const [ready, setReady] = useState(false);
   // Read by screen readers when the visitor changes the slide (not during auto-rotation).
   const [announcement, setAnnouncement] = useState('');
-  // Description kept open by a click or tap (hover and keyboard focus show it without this).
-  const [descOpen, setDescOpen] = useState(false);
-  // The project whose demo window is open.
-  const [trying, setTrying] = useState<SliderProject | null>(null);
+  // Description: kept open by a click or tap on the "i", or shown while the mouse is over it.
+  const [pinned, setPinned] = useState(false);
+  const [peeking, setPeeking] = useState(false);
+  // The project whose demo window is open, and the picture the window grows out of.
+  const [trying, setTrying] = useState<{ project: SliderProject; origin: HTMLElement } | null>(null);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setStopped(true);
     setReady(true);
+    // Fetch the pictures the demo windows open into, so they are there when "Try it" is clicked.
+    for (const { demo } of projects) {
+      const screen = demo && pickScreen(demo);
+      if (screen) new Image().src = screen.src;
+    }
   }, []);
 
   // Any slide change closes the description.
-  useEffect(() => setDescOpen(false), [index]);
+  const closeInfo = () => {
+    setPinned(false);
+    setPeeking(false);
+  };
+  useEffect(closeInfo, [index]);
 
   const rotating = ready && !stopped && !hovered && !trying && count > 1;
+
+  const show = (next: number, side: 1 | -1) => {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setMove(still || next === index ? null : { from: index, side });
+    setIndex(next);
+  };
 
   // Restarts the 8-second timer whenever the slide changes, so a manual change gets a full 8 seconds.
   useEffect(() => {
     if (!rotating) return;
-    const timer = window.setTimeout(() => setIndex((i) => (i + 1) % count), ROTATION_MS);
+    const timer = window.setTimeout(() => show((index + 1) % count, 1), ROTATION_MS);
     return () => window.clearTimeout(timer);
   }, [rotating, index, count]);
 
@@ -69,7 +96,7 @@ export default function ProjectSlider({ projects }: Props) {
 
   const goTo = (next: number) => {
     const i = (next + count) % count;
-    setIndex(i);
+    show(i, next < index ? -1 : 1);
     setAnnouncement(`Project ${i + 1} of ${count}: ${projects[i].name}`);
   };
 
@@ -84,28 +111,36 @@ export default function ProjectSlider({ projects }: Props) {
         onMouseLeave={() => setHovered(false)}
         onFocus={() => setStopped(true)}
       >
-        {/* Images: 604×518 in Figma. Gray placeholder until a real screenshot is added.
-            Each image is a button that reveals the description (overlay shown via CSS on
-            hover or keyboard focus, or by descOpen after a click/tap). */}
+        {/* Images: 604×518 in Figma. Gray placeholder until a real screenshot is added. */}
         <div className="grid w-full lg:w-[min(604px,41.944vw)] lg:shrink-0">
           {projects.map((project, i) => {
-            const open = descOpen && i === index;
+            const open = (pinned || peeking) && i === index;
             const descId = `${project.id}-description`;
+            const entering = move !== null && i === index;
+            const leaving = move?.from === i;
             return (
-              <div key={project.id} className={`aspect-[604/518] ${layer(i === index)}`}>
-                <button
-                  type="button"
-                  aria-label={`About ${project.name}`}
-                  aria-describedby={descId}
-                  aria-expanded={open}
-                  onClick={() => setDescOpen((o) => !o)}
-                  className="group relative block h-full w-full cursor-pointer overflow-hidden focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ink"
-                >
+              <div
+                key={project.id}
+                inert={i !== index}
+                className={`aspect-[604/518] ${layer(i === index || leaving)} ${entering ? 'slide-in' : leaving ? 'slide-out' : ''}`}
+                style={
+                  move
+                    ? ({
+                        '--from-x': move.side,
+                        '--reveal-from': move.side === 1 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)'
+                      } as CSSProperties)
+                    : undefined
+                }
+                onAnimationEnd={(e) => {
+                  if (e.target === e.currentTarget) setMove(null);
+                }}
+              >
+                <div data-picture className="relative h-full w-full overflow-hidden">
                   {project.image ? (
                     <img
                       src={project.image.src}
                       srcSet={project.image.srcSet}
-                      sizes="(min-width: 1440px) 604px, (min-width: 1024px) 42vw, calc(100vw - 48px)"
+                      sizes={IMAGE_SIZES}
                       loading="lazy"
                       decoding="async"
                       width={project.image.width}
@@ -117,28 +152,64 @@ export default function ProjectSlider({ projects }: Props) {
                     <div role="img" aria-label={project.imageAlt} className="h-full w-full bg-placeholder" />
                   )}
 
-                  {/* Hint: an "i" icon in the corner, hidden while the description shows. */}
-                  <span
-                    aria-hidden="true"
-                    className={`absolute bottom-4 left-4 flex size-10 items-center justify-center rounded-full bg-ink text-white transition-opacity duration-200 group-hover:opacity-0 group-focus-visible:opacity-0 motion-reduce:transition-none ${
-                      open ? 'opacity-0' : 'opacity-100'
-                    }`}
+                  {/* Description: grows out of the "i" button as a circle (.info-panel in global.css).
+                      Smaller text on phones, so about 40 words fit above the button. */}
+                  <div
+                    data-open={open}
+                    className="info-panel absolute inset-0 flex items-center justify-center bg-ink px-6 pt-4 pb-17 text-base text-white max-[374px]:px-4 max-[374px]:pt-3 max-[374px]:pb-15 max-[374px]:text-sm sm:text-xl lg:px-[min(48px,3.333vw)] lg:text-[clamp(18px,1.667vw,24px)]"
                   >
-                    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="M12 11v6M12 7.5v.01" strokeLinecap="round" />
-                    </svg>
-                  </span>
+                    <p id={descId} className="justified [text-align-last:center]">
+                      {project.description}
+                    </p>
+                  </div>
 
-                  {/* Description overlay. 16px text below 375px wide, so about 40 words fit over the image. */}
-                  <span
-                    className={`absolute inset-0 flex items-center justify-center bg-ink p-6 text-center text-xl text-white max-[374px]:p-4 max-[374px]:text-base transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none lg:p-[min(48px,3.333vw)] lg:text-[clamp(20px,1.667vw,24px)] ${
-                      open ? 'opacity-100' : 'opacity-0'
-                    }`}
-                  >
-                    <span id={descId}>{project.description}</span>
-                  </span>
-                </button>
+                  <div className="absolute bottom-4 left-4 flex flex-col items-start gap-3 max-[374px]:bottom-2">
+                    {project.demo && (
+                      <button
+                        type="button"
+                        aria-label={`Try it: ${project.name} demo`}
+                        title="Try it"
+                        onClick={(e) => setTrying({ project, origin: e.currentTarget.closest<HTMLElement>('[data-picture]')! })}
+                        className={`flex size-11 cursor-pointer items-center justify-center rounded-full bg-ink text-white transition-[opacity,visibility,translate,background-color,color] duration-300 hover:bg-sage hover:text-ink motion-reduce:transition-none ${overlayFocus} ${
+                          open ? 'invisible translate-y-3 opacity-0' : ''
+                        }`}
+                      >
+                        {/* A pointer clicking */}
+                        <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M14 4.1L12 6M5.1 8l-2.9-.8M6 12l-1.9 2M7.2 2.2L8 5.1M9 9l12 5-5.2 1.8L14 21z" />
+                        </svg>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={`About ${project.name}`}
+                      aria-describedby={descId}
+                      aria-expanded={open}
+                      onPointerEnter={(e) => e.pointerType === 'mouse' && setPeeking(true)}
+                      onPointerLeave={() => setPeeking(false)}
+                      onClick={() => {
+                        if (pinned) return closeInfo();
+                        setPinned(true);
+                        setStopped(true);
+                      }}
+                      onKeyDown={(e) => e.key === 'Escape' && closeInfo()}
+                      className={`flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors duration-300 motion-reduce:transition-none ${overlayFocus} ${
+                        open ? 'bg-white text-ink' : 'bg-ink text-white'
+                      }`}
+                    >
+                      <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                        {pinned && open ? (
+                          <path d="M6 6l12 12M18 6L6 18" />
+                        ) : (
+                          <>
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 11v6M12 7.5v.01" />
+                          </>
+                        )}
+                      </svg>
+                    </button>
+                  </div>
+                </div>
               </div>
             );
           })}
@@ -155,7 +226,9 @@ export default function ProjectSlider({ projects }: Props) {
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`${i + 1} of ${count}`}
-                className={`flex flex-col lg:items-center lg:justify-end ${layer(i === index)}`}
+                className={`flex flex-col lg:items-center lg:justify-end ${textLayer(i === index)} ${
+                  move && i === index ? 'slide-text-in' : ''
+                }`}
               >
                 {/* Name on its own line, then the tagline (as in Figma). */}
                 <h3 className="font-title text-[36px] leading-[1.2] uppercase lg:text-[min(64px,4.444vw)]">
@@ -165,16 +238,6 @@ export default function ProjectSlider({ projects }: Props) {
                   {project.techStack.join(', ')}
                 </p>
                 <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3 lg:mt-[min(24px,1.667vw)]">
-                  {project.demo && (
-                    <button
-                      type="button"
-                      aria-label={`Try it: ${project.name} demo`}
-                      onClick={() => setTrying(project)}
-                      className={`cursor-pointer ${linkClass}`}
-                    >
-                      Try it
-                    </button>
-                  )}
                   <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
                     View on GitHub<span className="sr-only"> (opens in a new tab)</span>
                   </a>
@@ -224,7 +287,15 @@ export default function ProjectSlider({ projects }: Props) {
         </div>
       </div>
 
-      {trying?.demo && <DemoWindow name={trying.name} demo={trying.demo} onClose={() => setTrying(null)} />}
+      {trying?.project.demo && (
+        <DemoWindow
+          name={trying.project.name}
+          demo={trying.project.demo}
+          image={trying.project.image}
+          origin={trying.origin}
+          onClose={() => setTrying(null)}
+        />
+      )}
     </>
   );
 }

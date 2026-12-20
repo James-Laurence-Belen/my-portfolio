@@ -43,6 +43,92 @@
   --bar-active: var(--color-ink);
 }
 
+/* Justified text: hyphens close the wide gaps on narrow screens; at least 3 letters stay on each side. */
+@utility justified {
+  text-align: justify;
+  hyphens: auto;
+  hyphenate-limit-chars: 6 3 3;
+}
+
+/*
+ * Project slider: the next picture is uncovered from the side while it glides and settles into place;
+ * the old one drifts the other way and dims. The text follows, one line after another.
+ * --from-x is 1 for Next and -1 for Previous (set in ProjectSlider.tsx).
+ */
+@keyframes slide-reveal {
+  from {
+    clip-path: var(--reveal-from);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes slide-settle {
+  from {
+    transform: translateX(calc(var(--from-x) * 18%)) scale(1.15);
+  }
+}
+@keyframes slide-drift {
+  to {
+    transform: translateX(calc(var(--from-x) * -14%));
+    filter: brightness(0.55);
+  }
+}
+@keyframes slide-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .slide-in {
+    z-index: 1;
+    animation: slide-reveal 850ms cubic-bezier(0.65, 0, 0.15, 1) both;
+  }
+  .slide-in img {
+    animation: slide-settle 850ms cubic-bezier(0.65, 0, 0.15, 1) both;
+  }
+  .slide-out img {
+    animation: slide-drift 850ms cubic-bezier(0.65, 0, 0.15, 1) both;
+  }
+  .slide-text-in > * {
+    animation: slide-rise 500ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+  }
+  .slide-text-in > :nth-child(2) {
+    animation-delay: 260ms;
+  }
+  .slide-text-in > :nth-child(3) {
+    animation-delay: 340ms;
+  }
+}
+
+/* Project description: a circle that grows out of the "i" button (bottom left), then the text rises in. */
+.info-panel {
+  clip-path: circle(0 at 38px calc(100% - 38px));
+  transition: clip-path 450ms cubic-bezier(0.65, 0, 0.15, 1);
+  pointer-events: none;
+}
+.info-panel[data-open='true'] {
+  clip-path: circle(150% at 38px calc(100% - 38px));
+  transition-duration: 700ms;
+}
+.info-panel > p {
+  opacity: 0;
+  translate: 0 16px;
+  transition: opacity 150ms, translate 150ms;
+}
+.info-panel[data-open='true'] > p {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 450ms 200ms, translate 600ms 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .info-panel,
+  .info-panel > p {
+    transition: none !important;
+  }
+}
+
 /* Section links glide to their section. Visitors who turn animations off on their device get an instant jump. */
 @media (prefers-reduced-motion: no-preference) {
   html {

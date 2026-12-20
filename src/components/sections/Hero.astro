@@ -38,8 +38,9 @@ const nameLines = site.name.split(' ');
       }
     </p>
 
-    <!-- Bio: not in Figma; left-aligned with the name. -->
-    <p class="mt-8 max-w-[760px] text-xl lg:mt-[min(56px,3.889vw)] lg:text-2xl">
+    <!-- Bio: not in Figma; a justified block, centered under the roles line. Its short last line is
+         centered on desktop and starts at the left on phones, like the text above it. -->
+    <p class="mx-auto mt-8 max-w-[760px] justified text-xl lg:mt-[min(56px,3.889vw)] lg:text-2xl lg:[text-align-last:center]">
       {site.bio}
     </p>
   </div>

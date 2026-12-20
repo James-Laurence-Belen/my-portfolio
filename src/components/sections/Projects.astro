@@ -8,7 +8,15 @@ import { projects } from '../../data/projects';
 
 // Resize and compress each screenshot (WebP) at build time; the browser picks the size it needs.
 const slides: SliderProject[] = await Promise.all(
-  projects.map(async ({ image, ...project }) => {
+  projects.map(async ({ image, demo: source, ...rest }) => {
+    const screens = await Promise.all(
+      (source?.screens ?? []).map(async ({ width, time, image }) => ({
+        width,
+        time,
+        src: (await getImage({ src: image, format: 'webp', quality: 85 })).src
+      }))
+    );
+    const project = { ...rest, demo: source && { ...source, screens } };
     if (!image) return project;
     const img = await getImage({ src: image, format: 'webp', quality: 85, widths: [604, 906, 1208] });
     return {
