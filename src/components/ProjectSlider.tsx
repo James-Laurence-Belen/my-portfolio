@@ -1,14 +1,14 @@
 // Project slider (accessible carousel pattern, WAI-ARIA APG).
-// - Rotates every 8 seconds; pauses while the mouse is over it.
-// - Keyboard focus entering the slider stops rotation until the visitor presses Play.
+// - Rotates every 8 seconds; pauses while the mouse is over it and while it is off screen.
+// - Focus entering the slider (a click or Tab) or changing the slide stops rotation until the visitor presses Play.
 // - No auto-rotation when the device is set to reduce motion (visitors can still press Play).
 // - All slides are stacked in one grid cell, so the layout never jumps. On a change, the next picture is
 //   uncovered from the side (right for Next, left for Previous) and its text rises in, line by line
 //   (animations in global.css). With reduced motion, both change instantly.
 // - On the picture, bottom left: the "Try it" icon (the picture opens into a demo window; rotation waits while it is
-//   open) above the "i" button. Pointing at the "i" shows the description; a click or tap keeps it open and
-//   stops rotation until it is clicked again, Esc is pressed or the slide changes.
-import { useEffect, useState, type CSSProperties } from 'react';
+//   open) above the "i" button. Pointing at the "i" shows the description, also while the mouse moves over the
+//   text; a click or tap keeps it open and stops rotation. Closes on a second click, Esc or a slide change.
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Project } from '../data/projects';
 import DemoWindow, { pickScreen, type WindowDemo } from './DemoWindow';
 
@@ -23,6 +23,8 @@ interface Props {
 }
 
 const ROTATION_MS = 8000;
+// Time to move the mouse from the "i" onto the description before it closes.
+const PEEK_GRACE_MS = 300;
 const IMAGE_SIZES = '(min-width: 1440px) 604px, (min-width: 1024px) 42vw, calc(100vw - 48px)';
 
 // Stacked slide: visible when active, hidden (from screen readers and Tab too) when not.
@@ -40,16 +42,19 @@ const overlayFocus =
   'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:ring-6 focus-visible:ring-ink';
 
 const linkClass =
-  'text-xl uppercase underline underline-offset-4 lg:text-[clamp(20px,1.667vw,24px)]';
+  'text-xl uppercase underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current lg:text-[clamp(20px,1.667vw,24px)]';
 
 export default function ProjectSlider({ projects }: Props) {
   const count = projects.length;
   const [index, setIndex] = useState(0);
   // The change being animated: the slide leaving, and the side the next one comes from (1 = right, -1 = left).
   const [move, setMove] = useState<{ from: number; side: 1 | -1 } | null>(null);
-  // Stopped by the Pause button, by keyboard focus, or by reduced motion.
+  const region = useRef<HTMLDivElement>(null);
+  const pauseButton = useRef<HTMLButtonElement>(null);
+  // Stopped by the Pause button, by focus or a manual slide change, or by reduced motion.
   const [stopped, setStopped] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const [onScreen, setOnScreen] = useState(true);
   // Rotation only starts after the component is running in the browser.
   const [ready, setReady] = useState(false);
   // Read by screen readers when the visitor changes the slide (not during auto-rotation).
@@ -57,11 +62,14 @@ export default function ProjectSlider({ projects }: Props) {
   // Description: kept open by a click or tap on the "i", or shown while the mouse is over it.
   const [pinned, setPinned] = useState(false);
   const [peeking, setPeeking] = useState(false);
+  const peekTimer = useRef(0);
   // The project whose demo window is open, and the picture the window grows out of.
   const [trying, setTrying] = useState<{ project: SliderProject; origin: HTMLElement } | null>(null);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setStopped(true);
+    // The code loads when the section scrolls into view, so a visitor using Tab can already be on a button in here.
+    if (region.current?.contains(document.activeElement)) setStopped(true);
     setReady(true);
     // Fetch the pictures the demo windows open into, so they are there when "Try it" is clicked.
     for (const { demo } of projects) {
@@ -70,14 +78,41 @@ export default function ProjectSlider({ projects }: Props) {
     }
   }, []);
 
-  // Any slide change closes the description.
+  useEffect(() => {
+    if (!region.current) return;
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.intersectionRatio >= 0.2), {
+      threshold: 0.2
+    });
+    observer.observe(region.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const peek = () => {
+    window.clearTimeout(peekTimer.current);
+    setPeeking(true);
+  };
+  const endPeek = () => {
+    window.clearTimeout(peekTimer.current);
+    peekTimer.current = window.setTimeout(() => setPeeking(false), PEEK_GRACE_MS);
+  };
   const closeInfo = () => {
+    window.clearTimeout(peekTimer.current);
     setPinned(false);
     setPeeking(false);
   };
+  // Any slide change closes the description.
   useEffect(closeInfo, [index]);
 
-  const rotating = ready && !stopped && !hovered && !trying && count > 1;
+  // Esc closes it from anywhere on the page, so it also works when it was opened with the mouse.
+  const infoOpen = pinned || peeking;
+  useEffect(() => {
+    if (!infoOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && closeInfo();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [infoOpen]);
+
+  const rotating = ready && onScreen && !stopped && !hovered && !trying && count > 1;
 
   const show = (next: number, side: 1 | -1) => {
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -97,24 +132,32 @@ export default function ProjectSlider({ projects }: Props) {
   const goTo = (next: number) => {
     const i = (next + count) % count;
     show(i, next < index ? -1 : 1);
+    setStopped(true);
     setAnnouncement(`Project ${i + 1} of ${count}: ${projects[i].name}`);
   };
 
   return (
     <>
       <div
+        ref={region}
         role="region"
         aria-roledescription="carousel"
         aria-label="Projects"
         className="mt-10 flex flex-col lg:mt-[min(57px,3.958vw)] lg:flex-row lg:gap-[min(56px,3.889vw)]"
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        onFocus={() => setStopped(true)}
+        // Not for touch: a tap would count as a hover that never ends.
+        onPointerEnter={(e) => e.pointerType !== 'touch' && setHovered(true)}
+        onPointerLeave={() => setHovered(false)}
+        onFocus={(e) => {
+          // A click on the Pause button also focuses it. Stopping here as well would make that click press Play.
+          const target: Element = e.target;
+          if (target === pauseButton.current && !target.matches(':focus-visible')) return;
+          setStopped(true);
+        }}
       >
         {/* Images: 604×518 in Figma. Gray placeholder until a real screenshot is added. */}
         <div className="grid w-full lg:w-[min(604px,41.944vw)] lg:shrink-0">
           {projects.map((project, i) => {
-            const open = (pinned || peeking) && i === index;
+            const open = infoOpen && i === index;
             const descId = `${project.id}-description`;
             const entering = move !== null && i === index;
             const leaving = move?.from === i;
@@ -156,6 +199,8 @@ export default function ProjectSlider({ projects }: Props) {
                       Smaller text on phones, so about 40 words fit above the button. */}
                   <div
                     data-open={open}
+                    onPointerEnter={(e) => e.pointerType === 'mouse' && peek()}
+                    onPointerLeave={endPeek}
                     className="info-panel absolute inset-0 flex items-center justify-center bg-ink px-6 pt-4 pb-17 text-base text-white max-[374px]:px-4 max-[374px]:pt-3 max-[374px]:pb-15 max-[374px]:text-sm sm:text-xl lg:px-[min(48px,3.333vw)] lg:text-[clamp(18px,1.667vw,24px)]"
                   >
                     <p id={descId} className="justified [text-align-last:center]">
@@ -185,14 +230,13 @@ export default function ProjectSlider({ projects }: Props) {
                       aria-label={`About ${project.name}`}
                       aria-describedby={descId}
                       aria-expanded={open}
-                      onPointerEnter={(e) => e.pointerType === 'mouse' && setPeeking(true)}
-                      onPointerLeave={() => setPeeking(false)}
+                      onPointerEnter={(e) => e.pointerType === 'mouse' && peek()}
+                      onPointerLeave={endPeek}
                       onClick={() => {
                         if (pinned) return closeInfo();
                         setPinned(true);
                         setStopped(true);
                       }}
-                      onKeyDown={(e) => e.key === 'Escape' && closeInfo()}
                       className={`flex size-11 cursor-pointer items-center justify-center rounded-full transition-colors duration-300 motion-reduce:transition-none ${overlayFocus} ${
                         open ? 'bg-white text-ink' : 'bg-ink text-white'
                       }`}
@@ -254,6 +298,7 @@ export default function ProjectSlider({ projects }: Props) {
                 </svg>
               </button>
               <button
+                ref={pauseButton}
                 type="button"
                 className={buttonClass}
                 aria-label={stopped ? 'Start automatic rotation' : 'Pause automatic rotation'}

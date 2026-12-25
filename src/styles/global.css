@@ -111,6 +111,8 @@
 .info-panel[data-open='true'] {
   clip-path: circle(150% at 38px calc(100% - 38px));
   transition-duration: 700ms;
+  /* The mouse can move onto the text without closing it. */
+  pointer-events: auto;
 }
 .info-panel > p {
   opacity: 0;
