@@ -1,6 +1,7 @@
 ---
 // Large section title ("MY PROJECTS", "MY ACHIEVEMENTS"): Climate Crisis, capitals.
-// Desktop: scales with the screen up to its Figma size at 1440px. Phone: as large as fits.
+// Desktop: scales with the screen up to its Figma size (--fit, set by the section; see global.css).
+// Phone: as large as fits.
 interface Props {
   align?: 'left' | 'right';
   /**
@@ -15,9 +16,10 @@ interface Props {
 
 const { align = 'left', size = 'lg', class: className = '' } = Astro.props;
 
+// The maximum widths keep "MY" on its own line at every size, as in Figma.
 const sizes = {
-  lg: 'text-[min(calc((100vw-48px)*0.12),96px)] lg:text-[min(128px,8.889vw)]',
-  md: 'text-[clamp(24px,calc((100vw-48px)*0.085),72px)] lg:text-[min(100px,6.944vw)]'
+  lg: 'max-w-[9em] text-[min(calc((100vw-48px)*0.12),96px)] short:text-[min(calc((100vw-48px)*0.12),16svh)] lg:text-[length:calc(128*var(--fit))]',
+  md: 'max-w-[13em] text-[clamp(24px,calc((100vw-48px)*0.085),72px)] short:text-[clamp(24px,calc((100vw-48px)*0.085),13svh)] lg:text-[length:calc(100*var(--fit))]'
 };
 ---
 
@@ -25,7 +27,7 @@ const sizes = {
   class:list={[
     'font-display leading-[0.9375] uppercase',
     sizes[size],
-    align === 'right' ? 'text-right' : 'text-left',
+    align === 'right' ? 'ml-auto text-right' : 'text-left',
     className
   ]}
 >

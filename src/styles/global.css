@@ -22,6 +22,55 @@
   --font-serif: var(--font-ibm-plex-serif);
 }
 
+/* short: for low screens in the phone layout, e.g. a phone held sideways or a page zoomed to 200%. */
+@custom-variant short (@media (max-height: 500px) and (width < 64rem));
+
+/*
+ * Desktop scale. --fit is the size of one Figma pixel: 1px on a 1440×1024 window, smaller on narrower or
+ * lower ones, so a section's content fits between the header and the contact bar (72px = the bar plus a gap).
+ * Use it as calc(128 * var(--fit)). It stops at 0.55px; below that the section scrolls.
+ * In each formula, the last number is the height of the parts that scale, in Figma pixels, and the
+ * other px amounts are the parts that don't (text that would get too small).
+ */
+.fit-about {
+  --fit: min(1px, 100vw / 1440, max(0.55px, (100svh - 72px - 116px) / 629));
+}
+.fit-projects {
+  --fit: min(1px, 100vw / 1440, max(0.55px, (100svh - 72px) / 926));
+}
+.fit-achievements {
+  --fit: min(1px, 100vw / 1440, max(0.55px, (100svh - 72px - 108px) / 661));
+}
+
+/*
+ * Bar heights. scroll-padding keeps a button reached with Tab out from behind the fixed bars, with 8px to spare
+ * for its focus ring. Sections opt out at the top: they start right below the header on phones, and at the
+ * top of the screen (behind the header, as in Figma) on desktop.
+ */
+html {
+  --header-height: 68px;
+  --contact-height: 52px;
+  scroll-padding-block: calc(var(--header-height) + 8px) calc(var(--contact-height) + 8px);
+}
+main section[id] {
+  scroll-margin-top: -8px;
+}
+@variant short {
+  html {
+    --header-height: 44px;
+    --contact-height: 40px;
+  }
+}
+@media (width >= 64rem) {
+  html {
+    --header-height: min(82px, 5.694vw);
+    --contact-height: 56px;
+  }
+  main section[id] {
+    scroll-margin-top: calc(-8px - var(--header-height));
+  }
+}
+
 /*
  * Bar colors (header, contact bar): the bars match the section next to them.
  * A script sets data-section on each bar; its classes read these variables,

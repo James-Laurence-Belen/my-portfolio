@@ -1,7 +1,7 @@
 ---
 // One competition result: title and italic track line with the date.
 // White on orange passes contrast only for large text, so nothing here goes below 24px
-// (BBH Bogle titles are 28px on phones and 40px on desktop).
+// (BBH Bogle titles are 24px on phones, below the section heading's size, and 40px on desktop).
 import type { Achievement } from '../data/achievements';
 
 interface Props {
@@ -12,8 +12,8 @@ const { achievement } = Astro.props;
 ---
 
 <li>
-  <h3 class="font-title text-[28px] leading-[1.2] uppercase lg:text-[min(40px,2.778vw)]">
+  <h3 class="font-title text-2xl leading-[1.2] uppercase lg:text-[length:max(24px,calc(40*var(--fit)))]">
     {achievement.competition} — {achievement.placing}
   </h3>
-  <p class="mt-1 text-2xl italic lg:-mt-[min(5px,0.347vw)]">{achievement.track}, <span class="whitespace-nowrap">{achievement.date}</span></p>
+  <p class="mt-1 text-2xl italic lg:-mt-[calc(5*var(--fit))]">{achievement.track}, <span class="whitespace-nowrap">{achievement.date}</span></p>
 </li>

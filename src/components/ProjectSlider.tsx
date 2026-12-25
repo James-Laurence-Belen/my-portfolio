@@ -42,7 +42,7 @@ const overlayFocus =
   'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:ring-6 focus-visible:ring-ink';
 
 const linkClass =
-  'text-xl uppercase underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current lg:text-[clamp(20px,1.667vw,24px)]';
+  'text-xl uppercase underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current lg:text-[clamp(20px,calc(24*var(--fit)),24px)]';
 
 export default function ProjectSlider({ projects }: Props) {
   const count = projects.length;
@@ -143,7 +143,7 @@ export default function ProjectSlider({ projects }: Props) {
         role="region"
         aria-roledescription="carousel"
         aria-label="Projects"
-        className="mt-10 flex flex-col lg:mt-[min(57px,3.958vw)] lg:flex-row lg:gap-[min(56px,3.889vw)]"
+        className="mt-7 flex flex-col lg:mt-[calc(57*var(--fit))] lg:flex-row lg:gap-[calc(56*var(--fit))]"
         // Not for touch: a tap would count as a hover that never ends.
         onPointerEnter={(e) => e.pointerType !== 'touch' && setHovered(true)}
         onPointerLeave={() => setHovered(false)}
@@ -155,7 +155,7 @@ export default function ProjectSlider({ projects }: Props) {
         }}
       >
         {/* Images: 604×518 in Figma. Gray placeholder until a real screenshot is added. */}
-        <div className="grid w-full lg:w-[min(604px,41.944vw)] lg:shrink-0">
+        <div className="grid w-full lg:w-[calc(604*var(--fit))] lg:shrink-0">
           {projects.map((project, i) => {
             const open = infoOpen && i === index;
             const descId = `${project.id}-description`;
@@ -201,7 +201,7 @@ export default function ProjectSlider({ projects }: Props) {
                     data-open={open}
                     onPointerEnter={(e) => e.pointerType === 'mouse' && peek()}
                     onPointerLeave={endPeek}
-                    className="info-panel absolute inset-0 flex items-center justify-center bg-ink px-6 pt-4 pb-17 text-base text-white max-[374px]:px-4 max-[374px]:pt-3 max-[374px]:pb-15 max-[374px]:text-sm sm:text-xl lg:px-[min(48px,3.333vw)] lg:text-[clamp(18px,1.667vw,24px)]"
+                    className="info-panel absolute inset-0 flex items-center justify-center bg-ink px-6 pt-4 pb-17 text-base text-white max-[374px]:px-4 max-[374px]:pt-3 max-[374px]:pb-15 max-[374px]:text-sm sm:text-xl lg:px-[calc(48*var(--fit))] lg:text-[clamp(16px,calc(26*var(--fit)),24px)]"
                   >
                     <p id={descId} className="justified [text-align-last:center]">
                       {project.description}
@@ -262,7 +262,7 @@ export default function ProjectSlider({ projects }: Props) {
         {/* Text and controls: centered horizontally beside the image on desktop, aligned to the image's
             bottom edge. At 1440px this puts the title where Figma has it and lines the controls up with
             the bottom of the image; the link and controls stay put when the slide changes. */}
-        <div className="mt-8 flex flex-col lg:mt-0 lg:flex-1 lg:items-center lg:justify-end lg:text-center">
+        <div className="mt-6 flex flex-col lg:mt-0 lg:flex-1 lg:items-center lg:justify-end lg:text-center">
           <div className="grid">
             {projects.map((project, i) => (
               <div
@@ -275,13 +275,13 @@ export default function ProjectSlider({ projects }: Props) {
                 }`}
               >
                 {/* Name on its own line, then the tagline (as in Figma). */}
-                <h3 className="font-title text-[36px] leading-[1.2] uppercase lg:text-[min(64px,4.444vw)]">
+                <h3 className="font-title text-[min(calc((100vw-48px)*0.092),36px)] leading-[1.2] uppercase lg:text-[length:calc(64*var(--fit))]">
                   <span className="block">{project.name}:</span> {project.tagline}
                 </h3>
-                <p className="mt-3 text-xl italic lg:-mt-[min(13px,0.903vw)] lg:text-[clamp(20px,1.667vw,24px)]">
+                <p className="mt-2 text-xl italic lg:-mt-[calc(13*var(--fit))] lg:text-[clamp(20px,calc(24*var(--fit)),24px)]">
                   {project.techStack.join(', ')}
                 </p>
-                <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3 lg:mt-[min(24px,1.667vw)]">
+                <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 lg:mt-[calc(24*var(--fit))]">
                   <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
                     View on GitHub<span className="sr-only"> (opens in a new tab)</span>
                   </a>
@@ -291,7 +291,7 @@ export default function ProjectSlider({ projects }: Props) {
           </div>
 
           {count > 1 && (
-            <div className="mt-8 flex items-center gap-3 lg:mt-[min(32px,2.222vw)]">
+            <div className="mt-5 flex items-center gap-3 lg:mt-[calc(32*var(--fit))]">
               <button type="button" className={buttonClass} aria-label="Previous project" onClick={() => goTo(index - 1)}>
                 <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
                   <path d="M15 5l-7 7 7 7" />
@@ -320,7 +320,7 @@ export default function ProjectSlider({ projects }: Props) {
                 </svg>
               </button>
               {/* Visual counter; screen readers get the slide labels and announcements instead. */}
-              <span className="ml-2 text-xl lg:text-[clamp(20px,1.667vw,24px)]" aria-hidden="true">
+              <span className="ml-2 text-xl lg:text-[clamp(20px,calc(24*var(--fit)),24px)]" aria-hidden="true">
                 {index + 1} / {count}
               </span>
             </div>

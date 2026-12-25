@@ -32,12 +32,12 @@ const linkClass =
   <div class="bg-(--bar-bg)">
     <div
       id="header-bar"
-      class="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-3 lg:pt-[min(9px,0.625vw)] lg:pr-[min(37px,2.569vw)] lg:pb-[min(9px,0.625vw)] lg:pl-[min(18px,1.25vw)]"
+      class="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-3 short:py-0 lg:pt-[min(9px,0.625vw)] lg:pr-[min(37px,2.569vw)] lg:pb-[min(9px,0.625vw)] lg:pl-[min(18px,1.25vw)]"
     >
       <a
         href={logoOnly ? '/' : '#top'}
         aria-label={logoOnly ? `${site.logo}, home` : `${site.logo}, back to top`}
-        class="font-display text-[40px] leading-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current lg:text-[min(64px,4.444vw)]"
+        class="font-display text-[40px] leading-none short:text-[28px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current lg:text-[min(64px,4.444vw)]"
       >
         {site.logo}
       </a>
