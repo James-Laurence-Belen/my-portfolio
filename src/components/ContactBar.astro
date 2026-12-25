@@ -3,14 +3,17 @@
 // Its colors follow the section just above it (data-section + bar variables in global.css).
 // Text is smaller than the Figma row (32px) by the user's choice: 24px, like the header nav.
 // Don't go below 24px: white on the orange section only has enough contrast for large text.
-// Phones: evenly spaced, no separators.
+// Phones: evenly spaced, no separators. Each item is as tall as the bar, so it's easy to tap.
+// EMAIL's result shows in a small message above the bar, with the address, so nothing in the bar moves.
 import { site } from '../data/site';
 
 const { email, githubUrl, resumeUrl } = site.contact;
 const separator = 'hidden px-[min(18px,1.25vw)] lg:block';
-const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current';
-// Hover (mouse only): the section's highlight color, like the header nav.
-const hover = 'hover:text-(--bar-active)';
+// The item fills the bar; its focus ring goes around the word.
+const item =
+  'group flex min-w-11 items-center justify-center py-2.5 uppercase outline-none short:py-1 lg:py-[min(12px,0.833vw)] hover:text-(--bar-active)';
+const focusRing =
+  'group-focus-visible:outline-2 group-focus-visible:outline-offset-4 group-focus-visible:outline-current short:group-focus-visible:outline-offset-2';
 ---
 
 <aside
@@ -20,35 +23,43 @@ const hover = 'hover:text-(--bar-active)';
   class="fixed inset-x-0 bottom-0 z-40 bg-(--bar-bg) text-(--bar-fg)"
 >
   <ul
-    class="mx-auto flex max-w-[1440px] items-center justify-evenly px-2 py-2.5 text-2xl uppercase short:py-1 lg:justify-center lg:py-[min(12px,0.833vw)]"
+    class="mx-auto flex max-w-[1440px] items-center justify-evenly px-2 text-2xl uppercase max-[359px]:justify-between lg:justify-center"
   >
     <li>
-      <!-- Copies the address; falls back to the visitor's email app if copying is blocked. -->
+      <!-- Copies the address. If copying is blocked: opens the visitor's email app and shows the address. -->
       <button
         id="copy-email"
         type="button"
         data-email={email}
         title="Copy email address"
-        class={`cursor-pointer uppercase ${hover} ${focusRing}`}
+        class={`cursor-pointer ${item}`}
       >
-        <span data-label>Email</span>
+        <span class={focusRing}>Email</span>
       </button>
     </li>
     <li aria-hidden="true" class={separator}>|</li>
     <li>
-      <a href={githubUrl} target="_blank" rel="noopener noreferrer" class={`${hover} ${focusRing}`}>
-        GitHub<span class="sr-only"> (opens in a new tab)</span>
+      <a href={githubUrl} target="_blank" rel="noopener noreferrer" class={item}>
+        <span class={focusRing}>GitHub</span><span class="sr-only"> (opens in a new tab)</span>
       </a>
     </li>
     <li aria-hidden="true" class={separator}>|</li>
     <li>
-      <a href={resumeUrl} target="_blank" rel="noopener noreferrer" class={`${hover} ${focusRing}`}>
-        Resume<span class="sr-only"> (opens in a new tab)</span>
+      <a href={resumeUrl} target="_blank" rel="noopener noreferrer" class={item}>
+        <span class={focusRing}>Resume</span><span class="sr-only"> (opens in a new tab)</span>
       </a>
     </li>
   </ul>
 
-  <!-- Announces "Email address copied" to screen readers. -->
+  <!-- Result of EMAIL, just above the bar. White on ink, so small text is readable over every section. -->
+  <p
+    id="copy-message"
+    class="absolute inset-x-0 bottom-full mx-auto mb-3 w-fit max-w-[calc(100vw-16px)] rounded-3xl bg-ink px-5 py-2.5 text-center text-base text-white motion-safe:animate-[slide-rise_300ms_both] lg:text-xl"
+    hidden
+  >
+    <span data-result></span> <span class="inline-block select-all">{email}</span>
+  </p>
+  <!-- The same result for screen readers. -->
   <p id="copy-status" class="sr-only" aria-live="polite"></p>
 </aside>
 
@@ -79,28 +90,39 @@ const hover = 'hover:text-(--bar-active)';
     update();
   }
 
-  // 2. EMAIL: copy the address and show "Copied!" for 2 seconds.
+  // 2. EMAIL: copy the address and say so for 4 seconds. If copying is blocked, open the visitor's email app
+  //    and keep the address on screen, ready to select, until they press Esc or click elsewhere.
   const button = document.getElementById('copy-email');
-  const label = button?.querySelector<HTMLElement>('[data-label]');
+  const message = document.getElementById('copy-message');
+  const result = message?.querySelector('[data-result]');
   const status = document.getElementById('copy-status');
 
-  if (button && label && status) {
+  if (button && message && result && status) {
     let timer: number | undefined;
+    const hide = () => {
+      window.clearTimeout(timer);
+      message.hidden = true;
+      status.textContent = '';
+    };
     button.addEventListener('click', async () => {
       const email = button.dataset.email ?? '';
+      hide();
       try {
         await navigator.clipboard.writeText(email);
+        result.textContent = 'Copied!';
+        status.textContent = 'Email address copied';
+        timer = window.setTimeout(hide, 4000);
       } catch {
+        result.textContent = 'My email:';
+        status.textContent = `Copying is blocked. My email address is ${email}`;
         window.location.href = `mailto:${email}`;
-        return;
       }
-      label.textContent = 'Copied!';
-      status.textContent = 'Email address copied';
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        label.textContent = 'Email';
-        status.textContent = '';
-      }, 2000);
+      message.hidden = false;
+    });
+    document.addEventListener('keydown', (event) => event.key === 'Escape' && hide());
+    document.addEventListener('click', (event) => {
+      const target = event.target as Node;
+      if (!button.contains(target) && !message.contains(target)) hide();
     });
   }
 </script>

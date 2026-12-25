@@ -31,6 +31,8 @@ export interface ProjectDemo {
   screens: { width: number; image: ImageMetadata; time?: 'day' | 'night' }[];
   /** Mobile apps: where the opening screen sits in the project's picture (px in the 1208×1036 image). */
   frame?: { x: number; y: number; width: number };
+  /** Download size in MB, shown while loading. Only for demos big enough to matter on mobile data. */
+  megabytes?: number;
 }
 
 export interface Project {
@@ -89,6 +91,7 @@ export const projects: Project[] = [
       path: '/demos/quire/',
       layout: 'phone',
       frame: { x: 69, y: 64, width: 500 },
+      megabytes: 5,
       screens: [
         { width: 360, time: 'day', image: quireDemo360Day },
         { width: 360, time: 'night', image: quireDemo360Night },

@@ -4,7 +4,8 @@
 //   1. the project's picture flies from the slider to the center;
 //   2. it stretches in one direction only (sideways or up and down) to the size of the window;
 //   3. the black header slides up from behind it.
-// The picture then fades into the demo once that has loaded. With reduced motion, it just opens and closes.
+// The picture dims while the demo loads, then fades into it. With reduced motion, it just opens and closes.
+// The browser's Back button (or gesture) closes the window instead of leaving the site.
 // The demo is only downloaded once the window is open. It uses sample data and no server.
 import { useEffect, useRef, useState } from 'react';
 import type { ProjectDemo } from '../data/projects';
@@ -33,6 +34,20 @@ interface Props {
 
 const GLIDE = 'cubic-bezier(0.65, 0, 0.15, 1)';
 
+/**
+ * Removes the history entry a window added, plus one for each page visited inside the demo, so Back works as
+ * usual afterwards. One step at a time, and only while the current entry is the window's own: it can't leave the site.
+ */
+const leaveHistory = async (id: number) => {
+  for (let step = 0; step < 50 && history.state?.demo === id; step++) {
+    await new Promise<void>((done) => {
+      window.addEventListener('popstate', () => done(), { once: true });
+      window.setTimeout(done, 400);
+      history.back();
+    });
+  }
+};
+
 export default function DemoWindow({ name, demo, image, origin, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -48,6 +63,8 @@ export default function DemoWindow({ name, demo, image, origin, onClose }: Props
   // Loading the demo waits for the animation, so the two don't compete and make it stutter.
   const [ready, setReady] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const historyId = useRef(0);
 
   // Runs the three phases; 'reverse' plays them backwards.
   const play = (direction: 'normal' | 'reverse') => {
@@ -157,6 +174,7 @@ export default function DemoWindow({ name, demo, image, origin, onClose }: Props
   const close = async () => {
     if (closing.current) return;
     closing.current = true;
+    setLeaving(true);
     if (!still()) {
       flyer.current!.style.display = '';
       // Bring the picture back over the demo first.
@@ -165,7 +183,21 @@ export default function DemoWindow({ name, demo, image, origin, onClose }: Props
     }
     origin.style.opacity = '';
     dialog.current?.close();
+    leaveHistory(historyId.current);
   };
+
+  // Back closes the window: opening adds a history entry, and leaving that entry closes it.
+  const latestClose = useRef(close);
+  latestClose.current = close;
+  useEffect(() => {
+    historyId.current = Date.now();
+    history.pushState({ demo: historyId.current }, '');
+    const onPop = () => history.state?.demo !== historyId.current && latestClose.current();
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const loading = ready && !loaded && !leaving;
 
   // Key presses inside the demo don't reach this page, so listen there too: Esc always gets out.
   const onLoad = () => {
@@ -249,9 +281,22 @@ export default function DemoWindow({ name, demo, image, origin, onClose }: Props
         {screen && (
           <img ref={capture} src={screen.src} alt="" className="absolute top-0 left-1/2 h-auto max-w-none origin-top" />
         )}
+        {/* Dims the picture while loading, so it doesn't look like the app is there but ignoring taps. */}
+        <div
+          data-dim
+          className={`absolute inset-0 bg-ink transition-opacity duration-300 ${loading ? 'opacity-60 delay-700' : 'opacity-0'}`}
+        />
       </div>
-      {ready && !loaded && (
-        <p className="pointer-events-none fixed inset-x-0 bottom-10 mx-auto w-fit animate-[slide-rise_300ms_700ms_both] rounded-full bg-ink px-5 py-2">Loading the demo…</p>
+      {loading && (
+        <p
+          role="status"
+          className="pointer-events-none fixed inset-0 m-auto flex h-fit w-fit animate-[slide-rise_300ms_700ms_both] items-center gap-3 rounded-full bg-ink px-5 py-3"
+        >
+          <svg viewBox="0 0 24 24" className="size-6 animate-spin motion-reduce:hidden" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
+            <path d="M12 3a9 9 0 1 0 9 9" />
+          </svg>
+          Loading the demo{demo.megabytes ? ` (about ${demo.megabytes} MB)` : ''}…
+        </p>
       )}
     </dialog>
   );
