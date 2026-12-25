@@ -35,17 +35,12 @@ interface Props {
 const GLIDE = 'cubic-bezier(0.65, 0, 0.15, 1)';
 
 /**
- * Removes the history entry a window added, plus one for each page visited inside the demo, so Back works as
- * usual afterwards. One step at a time, and only while the current entry is the window's own: it can't leave the site.
+ * Removes the history entry a window added, so Back works as usual afterwards. Never more than one step: Safari
+ * reports steps late, so going back in a loop can leave the site. Pages opened inside a demo may leave entries
+ * behind; those only cost the visitor an extra press of Back.
  */
-const leaveHistory = async (id: number) => {
-  for (let step = 0; step < 50 && history.state?.demo === id; step++) {
-    await new Promise<void>((done) => {
-      window.addEventListener('popstate', () => done(), { once: true });
-      window.setTimeout(done, 400);
-      history.back();
-    });
-  }
+const leaveHistory = (id: number) => {
+  if (history.state?.demo === id) history.back();
 };
 
 export default function DemoWindow({ name, demo, image, origin, onClose }: Props) {
@@ -202,6 +197,8 @@ export default function DemoWindow({ name, demo, image, origin, onClose }: Props
   // Key presses inside the demo don't reach this page, so listen there too: Esc always gets out.
   const onLoad = () => {
     const inside = frame.current!.contentWindow!;
+    // The demo's own history entries would outlive the window (QUIRE adds one when it starts).
+    inside.history.pushState = inside.history.replaceState;
     let shown = false;
     const reveal = () => {
       if (shown || !frame.current) return;
