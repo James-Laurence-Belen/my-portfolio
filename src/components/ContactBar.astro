@@ -4,7 +4,7 @@
 // Text is smaller than the Figma row (32px) by the user's choice: 24px, like the header nav.
 // Don't go below 24px: white on the orange section only has enough contrast for large text.
 // Phones: evenly spaced, no separators. Each item is as tall as the bar, so it's easy to tap.
-// EMAIL's result shows in a small message above the bar, with the address, so nothing in the bar moves.
+// EMAIL's result covers the bar for a moment, with the address, so it never hides anything in the sections.
 import { site } from '../data/site';
 
 const { email, githubUrl, resumeUrl } = site.contact;
@@ -36,6 +36,25 @@ const focusRing =
       >
         <span class={focusRing}>Email</span>
       </button>
+      <!-- Result of EMAIL, over the whole bar. Next to the button, so Tab goes from EMAIL to its close button. -->
+      <div
+        id="copy-message"
+        class="absolute inset-x-0 bottom-0 flex min-h-full items-center justify-center bg-ink pr-12 pl-4 text-base leading-tight text-white normal-case motion-safe:animate-[slide-rise_300ms_both] lg:px-14 lg:text-xl"
+        hidden
+      >
+        <p class="text-center">
+          <span data-result></span> <span class="inline-block select-all">{email}</span>
+        </p>
+        <button
+          type="button"
+          aria-label="Close message"
+          class="absolute inset-y-0 right-1 flex w-11 cursor-pointer items-center justify-center hover:text-sage focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-white"
+        >
+          <svg viewBox="0 0 24 24" class="size-6" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path d="M5 5l14 14M19 5L5 19"></path>
+          </svg>
+        </button>
+      </div>
     </li>
     <li aria-hidden="true" class={separator}>|</li>
     <li>
@@ -50,15 +69,6 @@ const focusRing =
       </a>
     </li>
   </ul>
-
-  <!-- Result of EMAIL, just above the bar. White on ink, so small text is readable over every section. -->
-  <p
-    id="copy-message"
-    class="absolute inset-x-0 bottom-full mx-auto mb-3 w-fit max-w-[calc(100vw-16px)] rounded-3xl bg-ink px-5 py-2.5 text-center text-base text-white motion-safe:animate-[slide-rise_300ms_both] lg:text-xl"
-    hidden
-  >
-    <span data-result></span> <span class="inline-block select-all">{email}</span>
-  </p>
   <!-- The same result for screen readers. -->
   <p id="copy-status" class="sr-only" aria-live="polite"></p>
 </aside>
@@ -91,7 +101,7 @@ const focusRing =
   }
 
   // 2. EMAIL: copy the address and say so for 4 seconds. If copying is blocked, open the visitor's email app
-  //    and keep the address on screen, ready to select, until they press Esc or click elsewhere.
+  //    and keep the address on screen, ready to select, until they close it, press Esc or move on.
   const button = document.getElementById('copy-email');
   const message = document.getElementById('copy-message');
   const result = message?.querySelector('[data-result]');
@@ -101,6 +111,7 @@ const focusRing =
     let timer: number | undefined;
     const hide = () => {
       window.clearTimeout(timer);
+      if (message.contains(document.activeElement)) button.focus();
       message.hidden = true;
       status.textContent = '';
     };
@@ -113,7 +124,7 @@ const focusRing =
         status.textContent = 'Email address copied';
         timer = window.setTimeout(hide, 4000);
       } catch {
-        result.textContent = 'My email:';
+        result.textContent = "Couldn't copy. My email:";
         status.textContent = `Copying is blocked. My email address is ${email}`;
         window.location.href = `mailto:${email}`;
       }
@@ -123,6 +134,12 @@ const focusRing =
     document.addEventListener('click', (event) => {
       const target = event.target as Node;
       if (!button.contains(target) && !message.contains(target)) hide();
+    });
+    message.querySelector('button')?.addEventListener('click', hide);
+    // Tab moved on to GITHUB or RESUME: uncover them.
+    bar?.addEventListener('focusin', (event) => {
+      const target = event.target as Node;
+      if (target !== button && !message.contains(target)) hide();
     });
   }
 </script>

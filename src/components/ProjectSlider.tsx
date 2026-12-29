@@ -1,6 +1,7 @@
 // Project slider (accessible carousel pattern, WAI-ARIA APG).
 // - Rotates every 8 seconds; pauses while the mouse is over it and while it is off screen.
 // - Focus entering the slider (a click or Tab) or changing the slide stops rotation until the visitor presses Play.
+// - Touch: a sideways swipe changes the slide, and a tap or swipe stops rotation. Scrolling past doesn't.
 // - No auto-rotation when the device is set to reduce motion (visitors can still press Play).
 // - All slides are stacked in one grid cell, so the layout never jumps. On a change, the next picture is
 //   uncovered from the side (right for Next, left for Previous) and its text rises in, line by line
@@ -25,6 +26,8 @@ interface Props {
 const ROTATION_MS = 8000;
 // Time to move the mouse from the "i" onto the description before it closes.
 const PEEK_GRACE_MS = 300;
+// How far a finger has to move sideways to change the slide.
+const SWIPE_PX = 40;
 const IMAGE_SIZES = '(min-width: 1440px) 604px, (min-width: 1024px) 42vw, calc(100vw - 48px)';
 
 // Stacked slide: visible when active, hidden (from screen readers and Tab too) when not.
@@ -42,7 +45,7 @@ const overlayFocus =
   'focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-white focus-visible:ring-6 focus-visible:ring-ink';
 
 const linkClass =
-  'text-xl uppercase underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current lg:text-[clamp(20px,calc(24*var(--fit)),24px)]';
+  'py-2 text-xl uppercase underline underline-offset-4 lg:py-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current lg:text-[clamp(20px,calc(24*var(--fit)),24px)]';
 
 export default function ProjectSlider({ projects }: Props) {
   const count = projects.length;
@@ -63,6 +66,8 @@ export default function ProjectSlider({ projects }: Props) {
   const [pinned, setPinned] = useState(false);
   const [peeking, setPeeking] = useState(false);
   const peekTimer = useRef(0);
+  // Where a finger touched the slider.
+  const touch = useRef<{ x: number; y: number } | null>(null);
   // The project whose demo window is open, and the picture the window grows out of.
   const [trying, setTrying] = useState<{ project: SliderProject; origin: HTMLElement } | null>(null);
 
@@ -129,9 +134,9 @@ export default function ProjectSlider({ projects }: Props) {
 
   if (count === 0) return null;
 
-  const goTo = (next: number) => {
+  const goTo = (next: number, side: 1 | -1) => {
     const i = (next + count) % count;
-    show(i, next < index ? -1 : 1);
+    show(i, side);
     setStopped(true);
     setAnnouncement(`Project ${i + 1} of ${count}: ${projects[i].name}`);
   };
@@ -143,10 +148,26 @@ export default function ProjectSlider({ projects }: Props) {
         role="region"
         aria-roledescription="carousel"
         aria-label="Projects"
-        className="mt-7 flex flex-col lg:mt-[calc(57*var(--fit))] lg:flex-row lg:gap-[calc(56*var(--fit))]"
+        // touch-pan-y: the browser keeps up-and-down scrolling (and cancels the touch); sideways moves come here.
+        className="mt-[clamp(16px,calc(100svh-648px),28px)] flex touch-pan-y touch-pinch-zoom flex-col lg:mt-[calc(57*var(--fit))] lg:flex-row lg:gap-[calc(56*var(--fit))]"
         // Not for touch: a tap would count as a hover that never ends.
         onPointerEnter={(e) => e.pointerType !== 'touch' && setHovered(true)}
         onPointerLeave={() => setHovered(false)}
+        onPointerDown={(e) => {
+          touch.current = e.pointerType === 'touch' && e.isPrimary ? { x: e.clientX, y: e.clientY } : null;
+        }}
+        onPointerCancel={() => {
+          touch.current = null;
+        }}
+        onPointerUp={(e) => {
+          if (!touch.current || !e.isPrimary) return;
+          const x = e.clientX - touch.current.x;
+          const y = e.clientY - touch.current.y;
+          touch.current = null;
+          if (count > 1 && Math.abs(x) > SWIPE_PX && Math.abs(x) > 2 * Math.abs(y)) goTo(index + (x < 0 ? 1 : -1), x < 0 ? 1 : -1);
+          // The Pause button's own tap decides for itself.
+          else if (!pauseButton.current?.contains(e.target as Node)) setStopped(true);
+        }}
         onFocus={(e) => {
           // A click on the Pause button also focuses it. Stopping here as well would make that click press Play.
           const target: Element = e.target;
@@ -261,8 +282,9 @@ export default function ProjectSlider({ projects }: Props) {
 
         {/* Text and controls: centered horizontally beside the image on desktop, aligned to the image's
             bottom edge. At 1440px this puts the title where Figma has it and lines the controls up with
-            the bottom of the image; the link and controls stay put when the slide changes. */}
-        <div className="mt-6 flex flex-col lg:mt-0 lg:flex-1 lg:items-center lg:justify-end lg:text-center">
+            the bottom of the image; the link and controls stay put when the slide changes.
+            Phones: the controls come right under the picture, so they are in view without scrolling. */}
+        <div className="mt-3 flex flex-col lg:mt-0 lg:flex-1 lg:items-center lg:justify-end lg:text-center">
           <div className="grid">
             {projects.map((project, i) => (
               <div
@@ -274,14 +296,15 @@ export default function ProjectSlider({ projects }: Props) {
                   move && i === index ? 'slide-text-in' : ''
                 }`}
               >
-                {/* Name on its own line, then the tagline (as in Figma). */}
-                <h3 className="font-title text-[min(calc((100vw-48px)*0.092),36px)] leading-[1.2] uppercase lg:text-[length:calc(64*var(--fit))]">
+                {/* Name on its own line, then the tagline (as in Figma). The negative margins let the tagline be a
+                    little wider than the column, so it stays on one line. */}
+                <h3 className="lg:-mx-[calc(16*var(--fit))] font-title text-[min(calc((100vw-48px)*0.092),36px)] leading-[1.2] uppercase lg:text-[length:calc(64*var(--fit))]">
                   <span className="block">{project.name}:</span> {project.tagline}
                 </h3>
                 <p className="mt-2 text-xl italic lg:-mt-[calc(13*var(--fit))] lg:text-[clamp(20px,calc(24*var(--fit)),24px)]">
                   {project.techStack.join(', ')}
                 </p>
-                <div className="mt-4 flex flex-wrap gap-x-8 gap-y-3 lg:mt-[calc(24*var(--fit))]">
+                <div className="mt-2 flex flex-wrap gap-x-8 gap-y-3 lg:mt-[calc(24*var(--fit))]">
                   <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
                     View on GitHub<span className="sr-only"> (opens in a new tab)</span>
                   </a>
@@ -291,8 +314,8 @@ export default function ProjectSlider({ projects }: Props) {
           </div>
 
           {count > 1 && (
-            <div className="mt-5 flex items-center gap-3 lg:mt-[calc(32*var(--fit))]">
-              <button type="button" className={buttonClass} aria-label="Previous project" onClick={() => goTo(index - 1)}>
+            <div className="order-first mb-3 flex items-center gap-3 lg:order-none lg:mb-0 lg:mt-[calc(32*var(--fit))]">
+              <button type="button" className={buttonClass} aria-label="Previous project" onClick={() => goTo(index - 1, -1)}>
                 <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
                   <path d="M15 5l-7 7 7 7" />
                 </svg>
@@ -314,7 +337,7 @@ export default function ProjectSlider({ projects }: Props) {
                   </svg>
                 )}
               </button>
-              <button type="button" className={buttonClass} aria-label="Next project" onClick={() => goTo(index + 1)}>
+              <button type="button" className={buttonClass} aria-label="Next project" onClick={() => goTo(index + 1, 1)}>
                 <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
                   <path d="M9 5l7 7-7 7" />
                 </svg>

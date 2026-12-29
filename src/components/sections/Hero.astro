@@ -2,7 +2,8 @@
 // Hero / About section (#about): name, roles and bio from src/data/site.ts.
 //
 // Sizes follow the Figma frame (1440×1024) and scale down with the screen's width and height, so the bio stays
-// in view (--fit in global.css). Below 1024px (Tailwind `lg`) the phone layout applies.
+// in view (--fit in global.css). Below 1024px (Tailwind `lg`) the phone layout applies; on lower phone screens
+// its padding shrinks, so the Projects heading peeks in above the contact bar.
 import { site } from '../../data/site';
 
 const nameLines = site.name.split(' ');
@@ -10,7 +11,7 @@ const nameLines = site.name.split(' ');
 
 <section id="about" class="fit-about bg-olive text-white lg:min-h-screen">
   <div
-    class="mx-auto max-w-[1440px] px-6 pt-32 pb-16 short:pt-18 lg:px-[min(96px,6.667vw)] lg:pt-[calc(160*var(--fit))] lg:pb-[calc(96*var(--fit))]"
+    class="mx-auto max-w-[1440px] px-6 pt-[clamp(84px,calc(100svh-580px),128px)] pb-[clamp(24px,calc(100svh-640px),64px)] short:pt-18 lg:px-[min(96px,6.667vw)] lg:pt-[calc(160*var(--fit))] lg:pb-[calc(96*var(--fit))]"
   >
     <!-- Name: always 3 lines. Phone: as large as fits the screen width. -->
     <h1
@@ -22,7 +23,7 @@ const nameLines = site.name.split(' ');
     <!-- Roles: phone = one per line (20px below 360px wide so each fits on one line);
          desktop = one centered line with separators. -->
     <p
-      class="mt-8 flex flex-col gap-1 text-2xl uppercase max-[359px]:text-xl lg:-mx-[min(96px,6.667vw)] lg:mt-[calc(5*var(--fit))] lg:flex-row lg:justify-center lg:gap-[0.7em] lg:text-[max(24px,calc(32*var(--fit)))]"
+      class="mt-6 flex flex-col gap-1 text-2xl uppercase max-[359px]:text-xl lg:-mx-[min(96px,6.667vw)] lg:mt-[calc(5*var(--fit))] lg:flex-row lg:justify-center lg:gap-[0.7em] lg:text-[max(24px,calc(32*var(--fit)))]"
     >
       {
         site.roles.map((role, i) => (
@@ -40,7 +41,7 @@ const nameLines = site.name.split(' ');
 
     <!-- Bio: not in Figma; a justified block, centered under the roles line. Its short last line is
          centered on desktop and starts at the left on phones, like the text above it. -->
-    <p class="mx-auto mt-8 max-w-[760px] justified text-xl lg:mt-[calc(56*var(--fit))] lg:text-2xl lg:[text-align-last:center]">
+    <p class="mx-auto mt-6 max-w-[760px] justified text-xl lg:mt-[calc(56*var(--fit))] lg:text-2xl lg:[text-align-last:center]">
       {site.bio}
     </p>
   </div>

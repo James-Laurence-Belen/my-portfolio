@@ -187,8 +187,13 @@ main section[id] {
   }
 }
 
-/* Keep the page still behind an open demo window, without it shifting sideways. */
+/*
+ * Keep the page still behind an open demo window, without it shifting sideways. The empty strip where a classic
+ * scrollbar was gets the color of the dimmed page (sage under the window's 70% black).
+ */
 html:has(dialog[open]) {
+  --page-dimmed: color-mix(in srgb, var(--color-sage) 30%, black);
+  background: var(--page-dimmed);
   overflow: hidden;
   scrollbar-gutter: stable;
 }

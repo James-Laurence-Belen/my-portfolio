@@ -30,7 +30,7 @@ const slides: SliderProject[] = await Promise.all(
 
 <section id="projects" class="fit-projects bg-sage text-ink lg:min-h-screen">
   <div
-    class="mx-auto max-w-[1440px] px-6 pt-8 pb-16 lg:pt-[max(calc(111*var(--fit)),var(--header-height))] lg:pr-[min(78px,5.417vw)] lg:pb-[calc(96*var(--fit))] lg:pl-[min(96px,6.667vw)]"
+    class="mx-auto max-w-[1440px] px-6 pt-[clamp(16px,calc(100svh-648px),32px)] pb-16 lg:pt-[max(calc(111*var(--fit)),var(--header-height))] lg:pr-[min(78px,5.417vw)] lg:pb-[calc(96*var(--fit))] lg:pl-[min(96px,6.667vw)]"
   >
     <SectionHeading align="right">My Projects</SectionHeading>
     <!-- client:visible: the slider's JavaScript loads only when this section scrolls into view. -->

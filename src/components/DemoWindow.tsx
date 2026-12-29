@@ -104,7 +104,12 @@ export default function DemoWindow({ name, demo, image, origin, onClose }: Props
       dialog.current!.animate([{ opacity: 0 }, { opacity: 1, offset: centerAt }, { opacity: 1 }], {
         ...options,
         pseudoElement: '::backdrop'
-      })
+      }),
+      // The strip where a classic scrollbar was, which the dialog can't cover (see global.css).
+      document.documentElement.animate(
+        [{ backgroundColor: 'var(--color-sage)' }, { backgroundColor: 'var(--page-dimmed)', offset: centerAt }, { backgroundColor: 'var(--page-dimmed)' }],
+        { ...options, fill: 'backwards' }
+      )
     ];
     if (screen && picture.current && capture.current) {
       // Websites: the picture fades into a capture of the demo at the window's real width,
