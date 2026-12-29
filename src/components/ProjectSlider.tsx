@@ -233,7 +233,7 @@ export default function ProjectSlider({ projects }: Props) {
         aria-roledescription="carousel"
         aria-label="Projects"
         // touch-pan-y: the browser keeps up-and-down scrolling (and cancels the touch); sideways moves come here.
-        className="mt-[clamp(16px,calc(100svh-648px),28px)] flex touch-pan-y touch-pinch-zoom flex-col lg:mt-[calc(57*var(--fit))] lg:flex-row lg:gap-[calc(56*var(--fit))]"
+        className="mt-[clamp(16px,calc(100svh-648px),28px)] flex touch-pan-y touch-pinch-zoom flex-col short:min-[560px]:flex-row short:min-[560px]:items-center short:min-[560px]:gap-6 lg:mt-[calc(57*var(--fit))] lg:flex-row lg:gap-[calc(56*var(--fit))]"
         // Not for touch: a tap would count as a hover that never ends.
         onPointerEnter={(e) => e.pointerType !== 'touch' && setHovered(true)}
         onPointerLeave={() => setHovered(false)}
@@ -259,8 +259,9 @@ export default function ProjectSlider({ projects }: Props) {
           setStopped(true);
         }}
       >
-        {/* Images: 604×518 in Figma. Gray placeholder until a real screenshot is added. */}
-        <div data-pictures className="grid w-full lg:w-[calc(604*var(--fit))] lg:shrink-0">
+        {/* Images: 604×518 in Figma. Tablets and phones held sideways: as wide as leaves room for the rest
+            (sideways, the text goes beside it). Gray placeholder until a real screenshot is added. */}
+        <div data-pictures className="grid w-full sm:max-w-[max(440px,58svh)] short:max-w-[max(272px,calc((100svh-108px)*1.166))] short:min-[560px]:shrink-0 lg:w-[calc(604*var(--fit))] lg:max-w-none lg:shrink-0">
           {projects.map((project, i) => {
             const open = infoOpen && i === index;
             const descId = `${project.id}-description`;
@@ -306,7 +307,7 @@ export default function ProjectSlider({ projects }: Props) {
                     data-open={open}
                     onPointerEnter={(e) => e.pointerType === 'mouse' && peek()}
                     onPointerLeave={endPeek}
-                    className="info-panel absolute inset-0 flex items-center justify-center bg-ink px-6 pt-4 pb-17 text-base text-white max-[374px]:px-4 max-[374px]:pt-3 max-[374px]:pb-15 max-[374px]:text-sm sm:text-xl lg:px-[calc(48*var(--fit))] lg:text-[clamp(16px,calc(26*var(--fit)),24px)]"
+                    className="info-panel absolute inset-0 flex items-center justify-center bg-ink px-6 pt-4 pb-17 text-base text-white max-[374px]:px-4 max-[374px]:pt-3 max-[374px]:pb-15 max-[374px]:text-sm sm:text-xl short:px-4 short:pt-3 short:pb-15 short:text-sm lg:px-[calc(48*var(--fit))] lg:text-[clamp(16px,calc(26*var(--fit)),24px)]"
                   >
                     <p id={descId} className="justified [text-align-last:center]">
                       {project.description}
@@ -368,7 +369,7 @@ export default function ProjectSlider({ projects }: Props) {
             bottom edge. At 1440px this puts the title where Figma has it and lines the controls up with
             the bottom of the image; the link and controls stay put when the slide changes.
             Phones: the controls come right under the picture, so they are in view without scrolling. */}
-        <div className="mt-3 flex flex-col lg:mt-0 lg:flex-1 lg:items-center lg:justify-end lg:text-center">
+        <div className="mt-3 flex flex-col short:min-[560px]:mt-0 lg:mt-0 lg:flex-1 lg:items-center lg:justify-end lg:text-center">
           {wide ? [texts, controls] : [controls, texts]}
 
           <p className="sr-only" aria-live="polite" aria-atomic="true">

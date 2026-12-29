@@ -112,16 +112,20 @@ export default function DemoWindow({ name, demo, image, origin, onClose }: Props
       )
     ];
     if (screen && picture.current && capture.current) {
-      // Websites: the picture fades into a capture of the demo at the window's real width,
-      // both pinned to the top, so the site's own header stays in view. They start at the same text size.
+      // Websites: a capture of the demo at the window's real width rolls down over the picture, both pinned to
+      // the top, so the site's own header stays in view. They start at the same text size. (A fade would show
+      // two different layouts through each other.)
       // Mobile apps: the picture glides until its left phone fills the window, then turns into the capture.
       const ratio =
         demo.frame || screen.width < 640 ? 1 : (from.width * scale) / image!.width / (to.width / screen.width);
       // Solid behind the fade, so the page never shows through the growing edges.
-      flyer.current!.style.background = demo.frame ? '#656933' : '#fff7dc';
+      // The slider's own copy of the picture lies on it, for the moment the sharper one takes to load.
+      const loadedCopy = origin.querySelector('img')?.currentSrc;
+      flyer.current!.style.background = `${demo.frame ? '#656933' : '#fff7dc'} url("${loadedCopy}") top / ${from.width}px auto no-repeat`;
       Object.assign(picture.current.style, { width: `${from.width}px`, height: `${from.height}px` });
       capture.current.style.width = `${to.width / scale}px`;
       const at = (size: number, x = 0, y = 0) => `translate(calc(-50% + ${x}px), ${y}px) scale(${size})`;
+      const rolled = (height: number) => `inset(0 0 calc(100% - ${height}px) 0)`;
       let end = at(1 / ratio);
       if (demo.frame) {
         const pixel = from.width / image!.width;
@@ -139,12 +143,16 @@ export default function DemoWindow({ name, demo, image, origin, onClose }: Props
           options
         ),
         capture.current.animate(
-          [
-            { transform: at(ratio), opacity: 0 },
-            { transform: at(ratio), opacity: 0, offset: demo.frame ? stretchedAt - 0.1 : centerAt, easing: GLIDE },
-            { transform: at(1), opacity: 1, offset: stretchedAt },
-            { transform: at(1), opacity: 1 }
-          ],
+          demo.frame
+            ? [{ opacity: 0 }, { opacity: 0, offset: stretchedAt - 0.1, easing: GLIDE }, { opacity: 1, offset: stretchedAt }, { opacity: 1 }].map(
+                (step) => ({ ...step, transform: at(1) })
+              )
+            : [
+                { transform: at(ratio), clipPath: rolled(0) },
+                { transform: at(ratio), clipPath: rolled(0), offset: centerAt, easing: GLIDE },
+                { transform: at(1), clipPath: rolled(to.height / scale), offset: stretchedAt },
+                { transform: at(1), clipPath: rolled(to.height / scale) }
+              ],
           options
         )
       );
@@ -212,10 +220,10 @@ export default function DemoWindow({ name, demo, image, origin, onClose }: Props
       setLoaded(true);
       if (!closing.current && !still()) fadePicture(0, 450);
     };
-    // QUIRE (Flutter) starts drawing some time after loading, then shows its logo for 1.3 seconds.
-    // Keep the picture until its first real screen is there.
+    // QUIRE (Flutter) starts drawing some time after loading. Keep the picture until its first screen is there
+    // (its logo screen is turned off in the demo).
     if (demo.layout === 'phone' && !inside.document.querySelector('flutter-view canvas')) {
-      inside.addEventListener('flutter-first-frame', () => setTimeout(reveal, 1500));
+      inside.addEventListener('flutter-first-frame', () => setTimeout(reveal, 250));
       setTimeout(reveal, 10000);
     } else reveal();
     frame.current!.contentWindow?.addEventListener('keydown', (e) => e.key === 'Escape' && close(), true);
