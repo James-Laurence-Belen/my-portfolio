@@ -192,10 +192,17 @@ export default function ProjectSlider({ projects }: Props) {
       <button
         ref={pauseButton}
         type="button"
-        className={buttonClass}
+        className={`relative ${buttonClass} ${rotating ? 'border-ink/30' : ''}`}
         aria-label={stopped ? 'Start automatic rotation' : 'Pause automatic rotation'}
         onClick={() => setStopped((s) => !s)}
       >
+        {/* The border fills up while the slider waits; when it's full, the next project comes. It starts over
+            together with the timer above. */}
+        {rotating && (
+          <svg key={index} data-ring viewBox="0 0 44 44" className="absolute -inset-0.5 -rotate-90" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+            <circle cx="22" cy="22" r="21" pathLength="1" strokeDasharray="1" style={{ animation: `ring-fill ${ROTATION_MS}ms linear both` }} />
+          </svg>
+        )}
         {stopped ? (
           <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">
             <path d="M7 4.5v15l13-7.5z" />

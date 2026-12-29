@@ -30,7 +30,7 @@ const linkClass =
   class="fixed inset-x-0 top-0 z-40 text-(--bar-fg)"
 >
   <!-- Solid bar (full width); the content inside is centered at max 1440px. -->
-  <div class="bg-(--bar-bg)">
+  <div class="relative z-1 bg-(--bar-bg)">
     <div
       id="header-bar"
       class="mx-auto flex max-w-[1440px] items-center justify-between px-6 py-3 short:py-0 lg:pt-[min(9px,0.625vw)] lg:pr-[min(37px,2.569vw)] lg:pb-[min(9px,0.625vw)] lg:pl-[min(18px,1.25vw)]"
@@ -69,7 +69,7 @@ const linkClass =
             </ul>
           </nav>
 
-          <!-- Phone menu button: hamburger icon, an X while open. aria-expanded tells screen readers its state. -->
+          <!-- Phone menu button: hamburger icon; its lines turn into an X while open (global.css). aria-expanded tells screen readers its state. -->
           <button
             id="menu-button"
             type="button"
@@ -78,11 +78,10 @@ const linkClass =
             aria-controls="phone-menu"
             class="-mr-2 flex size-11 items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current lg:hidden"
           >
-            <svg data-icon-closed viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M3 6h18M3 12h18M3 18h18" stroke-linecap="round"></path>
-            </svg>
-            <svg data-icon-open viewBox="0 0 24 24" class="hidden size-8" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M5 5l14 14M19 5L5 19" stroke-linecap="round"></path>
+            <svg data-menu-icon viewBox="0 0 24 24" class="size-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <path d="M3 6h18"></path>
+              <path d="M3 12h18"></path>
+              <path d="M3 18h18"></path>
             </svg>
           </button>
           </>
@@ -94,9 +93,9 @@ const linkClass =
   {
     !logoOnly && (
       <>
-      <!-- Phone menu: drops down below the bar, in the same colors, with a thin line in the text color
+      <!-- Phone menu: slides out from behind the bar (.drawer in global.css), in the same colors, with a thin line in the text color
            underneath so it reads as a menu rather than page content. Slightly transparent (90%) with a soft blur behind it, so the links stay readable. -->
-      <nav id="phone-menu" aria-label="Main" class="border-b border-current bg-(--bar-bg)/90 backdrop-blur-md lg:hidden" hidden>
+      <nav id="phone-menu" aria-label="Main" class="drawer absolute inset-x-0 top-full [--drawer-from:-100%] border-b border-current bg-(--bar-bg)/90 backdrop-blur-md lg:hidden" data-closed>
         <ul class="flex flex-col px-6 pb-6 text-2xl uppercase">
           {
             site.nav.map((item, i) => (
@@ -144,7 +143,7 @@ const linkClass =
       if (root.dataset.section === current.id) return;
       root.dataset.section = current.id;
       header.dataset.section = current.id;
-      if (themeColor) themeColor.content = getComputedStyle(header).getPropertyValue('--bar-bg').trim();
+      if (themeColor) themeColor.content = getComputedStyle(root).getPropertyValue('--bar-bg').trim();
       for (const link of links) {
         if (link.getAttribute('href') === `#${current.id}`) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
@@ -169,16 +168,11 @@ const linkClass =
   const menu = document.getElementById('phone-menu');
 
   if (header && button && menu) {
-    const iconClosed = button.querySelector('[data-icon-closed]');
-    const iconOpen = button.querySelector('[data-icon-open]');
-
     const setOpen = (open: boolean) => {
-      menu.hidden = !open;
+      menu.toggleAttribute('data-closed', !open);
       button.setAttribute('aria-expanded', String(open));
-      iconClosed?.classList.toggle('hidden', open);
-      iconOpen?.classList.toggle('hidden', !open);
     };
-    const isOpen = () => !menu.hidden;
+    const isOpen = () => !menu.hasAttribute('data-closed');
 
     button.addEventListener('click', () => setOpen(!isOpen()));
     menu.addEventListener('click', (event) => {

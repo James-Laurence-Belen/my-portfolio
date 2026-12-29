@@ -78,6 +78,26 @@ main section[id] {
  * A script sets data-section on each bar; its classes read these variables,
  * e.g. bg-(--bar-bg). --bar-active is the current nav link and the hover color (all pass 3:1 for 24px text).
  */
+/* Registered as colors, so the bars can fade from one section's colors to the next. */
+@property --bar-bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #656933;
+}
+@property --bar-fg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --bar-active {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #cfd2a3;
+}
+#site-header,
+#contact-bar {
+  transition: --bar-bg 200ms, --bar-fg 200ms, --bar-active 200ms;
+}
 [data-section='about'] {
   --bar-bg: var(--color-olive);
   --bar-fg: var(--color-white);
@@ -197,6 +217,73 @@ main section[id] {
 @media screen {
   [data-initial][data-gone] {
     opacity: 0;
+  }
+}
+
+/*
+ * Drawer: slides in when its data-closed attribute is removed and out, faster, when it's set (the phone menu from
+ * behind the header, the email message from below the screen; --drawer-from is where it comes from). While closed
+ * it's invisible, also to Tab and screen readers. With reduced motion it only fades.
+ */
+.drawer {
+  transition: 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-property: translate, opacity, visibility;
+}
+.drawer[data-closed] {
+  visibility: hidden;
+  translate: 0 var(--drawer-from);
+  transition-duration: 180ms;
+  transition-timing-function: ease-in;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .drawer[data-closed] {
+    translate: none;
+    opacity: 0;
+  }
+}
+
+/* Menu icon: the outer lines meet in the middle and cross, the middle one shrinks away. */
+[data-menu-icon] path {
+  transform-origin: 12px 12px;
+  transition: transform 250ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+[aria-expanded='true'] > [data-menu-icon] path:nth-child(1) {
+  transform: rotate(45deg) translateY(6px);
+}
+[aria-expanded='true'] > [data-menu-icon] path:nth-child(2) {
+  transform: scaleX(0);
+}
+[aria-expanded='true'] > [data-menu-icon] path:nth-child(3) {
+  transform: rotate(-45deg) translateY(-6px);
+}
+
+/* Fills the border of the slider's Pause button (ProjectSlider.tsx). */
+@keyframes ring-fill {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Pressing a button pushes its icon or word in. The button keeps its size, so a press near its edge still counts. */
+@media (prefers-reduced-motion: no-preference) {
+  button > svg:not([data-ring]),
+  #contact-bar li > :is(a, button) > span {
+    transition: scale 150ms ease-out;
+  }
+  button:active > svg:not([data-ring]) {
+    scale: 0.8;
+  }
+  #contact-bar li > :is(a, button):active > span {
+    scale: 0.93;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-menu-icon] path {
+    transition: none;
   }
 }
 

@@ -37,11 +37,11 @@ const focusRing =
       >
         <span class={focusRing}>Email</span>
       </button>
-      <!-- Result of EMAIL, over the whole bar. Next to the button, so Tab goes from EMAIL to its close button. -->
+      <!-- Result of EMAIL, sliding up over the whole bar (.drawer in global.css). Next to the button, so Tab goes from EMAIL to its close button. -->
       <div
         id="copy-message"
-        class="absolute inset-x-0 bottom-0 flex min-h-full items-center justify-center bg-ink pr-12 pl-4 text-base leading-tight text-white normal-case motion-safe:animate-[slide-rise_300ms_both] lg:px-14 lg:text-xl"
-        hidden
+        class="drawer [--drawer-from:100%] absolute inset-x-0 bottom-0 flex min-h-full items-center justify-center bg-ink pr-12 pl-4 text-base leading-tight text-white normal-case lg:px-14 lg:text-xl"
+        data-closed
       >
         <p class="text-center">
           <span data-result></span> <span class="inline-block select-all">{email}</span>
@@ -118,7 +118,7 @@ const focusRing =
     const hide = () => {
       window.clearTimeout(timer);
       if (message.contains(document.activeElement)) button.focus();
-      message.hidden = true;
+      message.setAttribute('data-closed', '');
       status.textContent = '';
     };
     button.addEventListener('click', async () => {
@@ -134,7 +134,7 @@ const focusRing =
         status.textContent = `Copying is blocked. My email address is ${email}`;
         window.location.href = `mailto:${email}`;
       }
-      message.hidden = false;
+      message.removeAttribute('data-closed');
     });
     document.addEventListener('keydown', (event) => event.key === 'Escape' && hide());
     document.addEventListener('click', (event) => {
