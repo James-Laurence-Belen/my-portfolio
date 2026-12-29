@@ -18,6 +18,20 @@ interface Props {
 const { title = site.seo.title, description = site.seo.description, noindex = false } = Astro.props;
 const pageUrl = new URL(Astro.url.pathname, Astro.site);
 const shareImage = new URL('/share.png', Astro.site);
+
+// Tells search engines whose page this is (schema.org).
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  mainEntity: {
+    '@type': 'Person',
+    name: site.name,
+    url: new URL('/', Astro.site),
+    description: site.seo.description,
+    jobTitle: site.roles,
+    sameAs: [site.contact.githubUrl]
+  }
+};
 ---
 
 <html lang="en">
@@ -26,6 +40,8 @@ const shareImage = new URL('/share.png', Astro.site);
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <!-- Browser bar color on phones: the hero's olive; the header's script updates it per section. -->
+    <meta name="theme-color" content="#656933" />
     {noindex && <meta name="robots" content="noindex" />}
 
     <!-- Preview card when the link is shared (LinkedIn, Messenger, ...). Image: 1200×630. -->
@@ -43,6 +59,7 @@ const shareImage = new URL('/share.png', Astro.site);
           <meta property="og:image:height" content="630" />
           <meta property="og:image:alt" content={`${site.name}: ${site.roles.join(', ')}`} />
           <meta name="twitter:card" content="summary_large_image" />
+          <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />
         </>
       )
     }

@@ -9,7 +9,7 @@
 // - On the picture, bottom left: the "Try it" icon (the picture opens into a demo window; rotation waits while it is
 //   open) above the "i" button. Pointing at the "i" shows the description, also while the mouse moves over the
 //   text; a click or tap keeps it open and stops rotation. Closes on a second click, Esc or a slide change.
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Project } from '../data/projects';
 import DemoWindow, { pickScreen, type WindowDemo } from './DemoWindow';
 
@@ -58,6 +58,8 @@ export default function ProjectSlider({ projects }: Props) {
   const [stopped, setStopped] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [onScreen, setOnScreen] = useState(true);
+  // Desktop layout (Tailwind's lg). The built page assumes it; phones correct it as soon as the code runs.
+  const [wide, setWide] = useState(true);
   // Rotation only starts after the component is running in the browser.
   const [ready, setReady] = useState(false);
   // Read by screen readers when the visitor changes the slide (not during auto-rotation).
@@ -81,6 +83,14 @@ export default function ProjectSlider({ projects }: Props) {
       const screen = demo && pickScreen(demo);
       if (screen) new Image().src = screen.src;
     }
+  }, []);
+
+  useLayoutEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px)');
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
   }, []);
 
   useEffect(() => {
@@ -141,6 +151,73 @@ export default function ProjectSlider({ projects }: Props) {
     setAnnouncement(`Project ${i + 1} of ${count}: ${projects[i].name}`);
   };
 
+  // Text and slider buttons. Phones have the buttons first, right under the picture; desktop has them last.
+  // (The order classes do the same until the code runs.) The page order changes with the layout, so Tab always follows what is on screen.
+  const texts = (
+    <div key="texts" data-texts className="grid">
+      {projects.map((project, i) => (
+        <div
+          key={project.id}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${i + 1} of ${count}`}
+          className={`flex flex-col lg:items-center lg:justify-end ${textLayer(i === index)} ${
+            move && i === index ? 'slide-text-in' : ''
+          }`}
+        >
+          {/* Name on its own line, then the tagline (as in Figma). The negative margins let the tagline be a
+              little wider than the column, so it stays on one line. */}
+          <h3 className="lg:-mx-[calc(16*var(--fit))] font-title text-[min(calc((100vw-48px)*0.092),36px)] leading-[1.2] uppercase lg:text-[length:calc(64*var(--fit))]">
+            <span className="block">{project.name}:</span> {project.tagline}
+          </h3>
+          <p className="mt-2 text-xl italic lg:-mt-[calc(13*var(--fit))] lg:text-[clamp(20px,calc(24*var(--fit)),24px)]">
+            {project.techStack.join(', ')}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-x-8 gap-y-3 lg:mt-[calc(24*var(--fit))]">
+            <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
+              View on GitHub<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+  const controls = count > 1 && (
+    <div key="controls" data-controls className="order-first mb-3 flex items-center gap-3 lg:order-last lg:mb-0 lg:mt-[calc(32*var(--fit))]">
+      <button type="button" className={buttonClass} aria-label="Previous project" onClick={() => goTo(index - 1, -1)}>
+        <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+          <path d="M15 5l-7 7 7 7" />
+        </svg>
+      </button>
+      <button
+        ref={pauseButton}
+        type="button"
+        className={buttonClass}
+        aria-label={stopped ? 'Start automatic rotation' : 'Pause automatic rotation'}
+        onClick={() => setStopped((s) => !s)}
+      >
+        {stopped ? (
+          <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">
+            <path d="M7 4.5v15l13-7.5z" />
+          </svg>
+        ) : (
+          <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">
+            <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
+          </svg>
+        )}
+      </button>
+      <button type="button" className={buttonClass} aria-label="Next project" onClick={() => goTo(index + 1, 1)}>
+        <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+          <path d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+      {/* Visual counter; screen readers get the slide labels and announcements instead. */}
+      <span className="ml-2 text-xl lg:text-[clamp(20px,calc(24*var(--fit)),24px)]" aria-hidden="true">
+        {index + 1} / {count}
+      </span>
+    </div>
+  );
+
   return (
     <>
       <div
@@ -176,7 +253,7 @@ export default function ProjectSlider({ projects }: Props) {
         }}
       >
         {/* Images: 604×518 in Figma. Gray placeholder until a real screenshot is added. */}
-        <div className="grid w-full lg:w-[calc(604*var(--fit))] lg:shrink-0">
+        <div data-pictures className="grid w-full lg:w-[calc(604*var(--fit))] lg:shrink-0">
           {projects.map((project, i) => {
             const open = infoOpen && i === index;
             const descId = `${project.id}-description`;
@@ -285,69 +362,7 @@ export default function ProjectSlider({ projects }: Props) {
             the bottom of the image; the link and controls stay put when the slide changes.
             Phones: the controls come right under the picture, so they are in view without scrolling. */}
         <div className="mt-3 flex flex-col lg:mt-0 lg:flex-1 lg:items-center lg:justify-end lg:text-center">
-          <div className="grid">
-            {projects.map((project, i) => (
-              <div
-                key={project.id}
-                role="group"
-                aria-roledescription="slide"
-                aria-label={`${i + 1} of ${count}`}
-                className={`flex flex-col lg:items-center lg:justify-end ${textLayer(i === index)} ${
-                  move && i === index ? 'slide-text-in' : ''
-                }`}
-              >
-                {/* Name on its own line, then the tagline (as in Figma). The negative margins let the tagline be a
-                    little wider than the column, so it stays on one line. */}
-                <h3 className="lg:-mx-[calc(16*var(--fit))] font-title text-[min(calc((100vw-48px)*0.092),36px)] leading-[1.2] uppercase lg:text-[length:calc(64*var(--fit))]">
-                  <span className="block">{project.name}:</span> {project.tagline}
-                </h3>
-                <p className="mt-2 text-xl italic lg:-mt-[calc(13*var(--fit))] lg:text-[clamp(20px,calc(24*var(--fit)),24px)]">
-                  {project.techStack.join(', ')}
-                </p>
-                <div className="mt-2 flex flex-wrap gap-x-8 gap-y-3 lg:mt-[calc(24*var(--fit))]">
-                  <a href={project.repoUrl} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                    View on GitHub<span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {count > 1 && (
-            <div className="order-first mb-3 flex items-center gap-3 lg:order-none lg:mb-0 lg:mt-[calc(32*var(--fit))]">
-              <button type="button" className={buttonClass} aria-label="Previous project" onClick={() => goTo(index - 1, -1)}>
-                <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                  <path d="M15 5l-7 7 7 7" />
-                </svg>
-              </button>
-              <button
-                ref={pauseButton}
-                type="button"
-                className={buttonClass}
-                aria-label={stopped ? 'Start automatic rotation' : 'Pause automatic rotation'}
-                onClick={() => setStopped((s) => !s)}
-              >
-                {stopped ? (
-                  <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">
-                    <path d="M7 4.5v15l13-7.5z" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">
-                    <path d="M6 4h4v16H6zM14 4h4v16h-4z" />
-                  </svg>
-                )}
-              </button>
-              <button type="button" className={buttonClass} aria-label="Next project" onClick={() => goTo(index + 1, 1)}>
-                <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-                  <path d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-              {/* Visual counter; screen readers get the slide labels and announcements instead. */}
-              <span className="ml-2 text-xl lg:text-[clamp(20px,calc(24*var(--fit)),24px)]" aria-hidden="true">
-                {index + 1} / {count}
-              </span>
-            </div>
-          )}
+          {wide ? [texts, controls] : [controls, texts]}
 
           <p className="sr-only" aria-live="polite" aria-atomic="true">
             {announcement}

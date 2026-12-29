@@ -11,9 +11,10 @@ interface Props {
 }
 const { logoOnly = false } = Astro.props;
 
-// Current section and hover (mouse only): the section's highlight color.
+// Current section and hover (mouse only): the section's highlight color. Windows high contrast mode replaces
+// all colors, so the current link is underlined there (and only there).
 const linkClass =
-  'hover:text-(--bar-active) aria-[current=location]:text-(--bar-active) focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current';
+  'hover:text-(--bar-active) aria-[current=location]:text-(--bar-active) forced-colors:aria-[current=location]:underline forced-colors:underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current';
 ---
 
 <a
@@ -127,6 +128,10 @@ const linkClass =
     const links = [...header.querySelectorAll<HTMLAnchorElement>('a[data-nav]')];
     let queued = false;
 
+    // The page background (seen when scrolling past the ends) and the phone's browser bar match too.
+    const root = document.documentElement;
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
     const update = () => {
       queued = false;
       // Just below the bar (not the open phone menu), so the color matches what is directly beneath it.
@@ -135,8 +140,10 @@ const linkClass =
       for (const section of sections) {
         if (section.getBoundingClientRect().top <= probe) current = section;
       }
-      if (header.dataset.section === current.id) return;
+      if (root.dataset.section === current.id) return;
+      root.dataset.section = current.id;
       header.dataset.section = current.id;
+      if (themeColor) themeColor.content = getComputedStyle(header).getPropertyValue('--bar-bg').trim();
       for (const link of links) {
         if (link.getAttribute('href') === `#${current.id}`) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');

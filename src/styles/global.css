@@ -48,6 +48,8 @@
  * top of the screen (behind the header, as in Figma) on desktop.
  */
 html {
+  /* Seen when scrolling past the top or bottom: the color of the section there (set by the header's script). */
+  background: var(--bar-bg, var(--color-olive));
   --header-height: 68px;
   --contact-height: 52px;
   scroll-padding-block: calc(var(--header-height) + 8px) calc(var(--contact-height) + 8px);
@@ -196,4 +198,127 @@ html:has(dialog[open]) {
   background: var(--page-dimmed);
   overflow: hidden;
   scrollbar-gutter: stable;
+}
+
+/* Selected text: black on every section, sage on the black panels. */
+::selection {
+  background: var(--color-ink);
+  color: var(--color-white);
+}
+.bg-ink ::selection {
+  background: var(--color-sage);
+  color: var(--color-ink);
+}
+
+/*
+ * Paper: black on white, no bars or buttons, and both projects side by side with their descriptions.
+ * (!important where a Tailwind class or inline style sets the same thing.)
+ */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  html,
+  main,
+  main section[id] {
+    min-height: 0 !important;
+    background: white !important;
+    color: black !important;
+  }
+  #site-header,
+  #contact-bar,
+  a[href='#main'],
+  [data-controls],
+  [data-picture] button {
+    display: none !important;
+  }
+  main section[id] > div {
+    max-width: none;
+    padding: 0 0 4mm !important;
+  }
+  h1,
+  main h2 {
+    margin: 0;
+    font-size: 24pt !important;
+    text-align: left !important;
+    break-after: avoid;
+  }
+  main h2 {
+    max-width: none !important;
+    font-size: 20pt !important;
+  }
+  main h3 {
+    margin-inline: 0 !important;
+    font-size: 13pt !important;
+  }
+  main h3 > span {
+    display: inline;
+  }
+  main p {
+    max-width: none !important;
+    font-size: 10pt !important;
+  }
+  /* A link can't be clicked on paper, so its address is printed. */
+  [data-texts] a {
+    padding: 0;
+    font-size: 9pt !important;
+    text-transform: none;
+    text-decoration: none;
+  }
+  [data-texts] a::after {
+    content: ': ' attr(href);
+  }
+  [data-texts] a > span {
+    display: none;
+  }
+  main li {
+    text-align: left;
+    break-inside: avoid;
+  }
+  #achievements ul {
+    margin-top: 3mm !important;
+    gap: 3mm !important;
+  }
+  [aria-roledescription='carousel'] {
+    display: block !important;
+    margin-top: 3mm !important;
+    break-inside: avoid;
+  }
+  [data-pictures],
+  [data-texts] {
+    width: 100% !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 8mm;
+  }
+  [data-pictures] > *,
+  [data-texts] > * {
+    grid-area: auto !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    aspect-ratio: auto !important;
+    text-align: left;
+    align-items: flex-start !important;
+    justify-content: flex-start !important;
+  }
+  [data-pictures] *,
+  [data-texts] * {
+    animation: none !important;
+  }
+  [data-picture] img {
+    width: 88% !important;
+    height: auto !important;
+  }
+  .info-panel {
+    position: static !important;
+    clip-path: none !important;
+    padding: 3mm 0 0 !important;
+    background: none !important;
+    color: black !important;
+  }
+  .info-panel > p {
+    opacity: 1 !important;
+    translate: none !important;
+    text-align: left !important;
+    text-align-last: auto !important;
+  }
 }

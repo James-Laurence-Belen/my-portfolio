@@ -3,7 +3,8 @@
 // Its colors follow the section just above it (data-section + bar variables in global.css).
 // Text is smaller than the Figma row (32px) by the user's choice: 24px, like the header nav.
 // Don't go below 24px: white on the orange section only has enough contrast for large text.
-// Phones: evenly spaced, no separators. Each item is as tall as the bar, so it's easy to tap.
+// Phones: evenly spaced, no separators. With large text set in the browser, the items wrap onto a second row.
+// Each item is as tall as the bar, so it's easy to tap.
 // EMAIL's result covers the bar for a moment, with the address, so it never hides anything in the sections.
 import { site } from '../data/site';
 
@@ -23,7 +24,7 @@ const focusRing =
   class="fixed inset-x-0 bottom-0 z-40 bg-(--bar-bg) text-(--bar-fg)"
 >
   <ul
-    class="mx-auto flex max-w-[1440px] items-center justify-evenly px-2 text-2xl uppercase max-[359px]:justify-between lg:justify-center"
+    class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-evenly gap-x-3 px-5 text-2xl uppercase max-[359px]:justify-between max-[359px]:px-2 lg:justify-center lg:gap-x-0 lg:px-2"
   >
     <li>
       <!-- Copies the address. If copying is blocked: opens the visitor's email app and shows the address. -->
@@ -98,6 +99,11 @@ const focusRing =
     addEventListener('scroll', queue, { passive: true });
     addEventListener('resize', queue);
     update();
+    // Large text can wrap the bar onto two rows: keep focused items clear of its real height (global.css).
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--contact-height', `${bar.offsetHeight}px`);
+      queue();
+    }).observe(bar);
   }
 
   // 2. EMAIL: copy the address and say so for 4 seconds. If copying is blocked, open the visitor's email app

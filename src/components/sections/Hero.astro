@@ -17,19 +17,19 @@ const nameLines = site.name.split(' ');
     <h1
       class="font-display text-[min(calc((100vw-48px)*0.12),96px)] leading-[0.9375] uppercase short:text-[min(calc((100vw-48px)*0.12),20svh)] lg:text-[length:calc(128*var(--fit))]"
     >
-      {nameLines.map((line) => <span class="block">{line}</span>)}
+      {nameLines.map((line) => <span class="block print:mr-[0.3em] print:inline-block">{line}</span>)}
     </h1>
 
     <!-- Roles: phone = one per line (20px below 360px wide so each fits on one line);
          desktop = one centered line with separators. -->
     <p
-      class="mt-6 flex flex-col gap-1 text-2xl uppercase max-[359px]:text-xl lg:-mx-[min(96px,6.667vw)] lg:mt-[calc(5*var(--fit))] lg:flex-row lg:justify-center lg:gap-[0.7em] lg:text-[max(24px,calc(32*var(--fit)))]"
+      class="mt-6 flex flex-col gap-1 print:mt-2 print:flex-row print:gap-2 text-2xl uppercase max-[359px]:text-xl lg:-mx-[min(96px,6.667vw)] lg:mt-[calc(5*var(--fit))] lg:flex-row lg:justify-center lg:gap-[0.7em] lg:text-[max(24px,calc(32*var(--fit)))]"
     >
       {
         site.roles.map((role, i) => (
           <>
             {i > 0 && (
-              <span class="hidden lg:inline" aria-hidden="true">
+              <span class="hidden lg:inline print:inline" aria-hidden="true">
                 |
               </span>
             )}
@@ -41,8 +41,13 @@ const nameLines = site.name.split(' ');
 
     <!-- Bio: not in Figma; a justified block, centered under the roles line. Its short last line is
          centered on desktop and starts at the left on phones, like the text above it. -->
-    <p class="mx-auto mt-6 max-w-[760px] justified text-xl lg:mt-[calc(56*var(--fit))] lg:text-2xl lg:[text-align-last:center]">
+    <p class="mx-auto mt-6 max-w-[760px] print:mt-3 justified text-xl lg:mt-[calc(56*var(--fit))] lg:text-2xl lg:[text-align-last:center]">
       {site.bio}
+    </p>
+
+    <!-- Only on paper, where the contact bar is left out. -->
+    <p class="mt-3 hidden text-base print:block">
+      {site.contact.email} | {site.contact.githubUrl.replace('https://', '')} | {Astro.site?.host}
     </p>
   </div>
 </section>
