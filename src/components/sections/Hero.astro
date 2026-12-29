@@ -13,11 +13,19 @@ const nameLines = site.name.split(' ');
   <div
     class="mx-auto max-w-[1440px] px-6 pt-[clamp(84px,calc(100svh-580px),128px)] pb-[clamp(24px,calc(100svh-640px),64px)] short:pt-18 lg:px-[min(96px,6.667vw)] lg:pt-[calc(160*var(--fit))] lg:pb-[calc(96*var(--fit))]"
   >
-    <!-- Name: always 3 lines. Phone: as large as fits the screen width. -->
+    <!-- Name: always 3 lines. Phone: as large as fits the screen width. On scroll its initials fly up and become
+         the logo (Header.astro). aria-label: some screen readers would read a split-off initial on its own. -->
     <h1
+      aria-label={site.name}
       class="font-display text-[min(calc((100vw-48px)*0.12),96px)] leading-[0.9375] uppercase short:text-[min(calc((100vw-48px)*0.12),20svh)] lg:text-[length:calc(128*var(--fit))]"
     >
-      {nameLines.map((line) => <span class="block print:mr-[0.3em] print:inline-block">{line}</span>)}
+      {
+        nameLines.map((line) => (
+          <span class="block print:mr-[0.3em] print:inline-block">
+            <span data-initial>{line[0]}</span>{line.slice(1)}
+          </span>
+        ))
+      }
     </h1>
 
     <!-- Roles: phone = one per line (20px below 360px wide so each fits on one line);

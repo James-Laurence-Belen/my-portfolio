@@ -182,6 +182,24 @@ main section[id] {
   }
 }
 
+/*
+ * The initials of the name fly into the logo on scroll (script in Header.astro). Until they land, the logo's place
+ * is empty and can't be clicked. Without JavaScript or with reduced motion, the logo is simply always there.
+ */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-logo='away'] {
+    pointer-events: none;
+  }
+  [data-logo='away'] > span:not([style]) {
+    opacity: 0;
+  }
+}
+@media screen {
+  [data-initial][data-gone] {
+    opacity: 0;
+  }
+}
+
 /* Section links glide to their section. Visitors who turn animations off on their device get an instant jump. */
 @media (prefers-reduced-motion: no-preference) {
   html {
